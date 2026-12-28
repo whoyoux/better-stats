@@ -34,9 +34,10 @@ final class Monitor {
     private func update() {
         // These two panels show a temperature, even when the module with all temperatures is hidden.
         let needed = openPanel == .gpu || openPanel == .ssd ? visible.union([.temperature]) : visible
-        for module in running.subtracting(needed) { stop(module) }
-        for module in needed.subtracting(running) { start(module) }
+        let before = running
         running = needed
+        for module in before.subtracting(needed) { stop(module) }
+        for module in needed.subtracting(before) { start(module) }
     }
 
     private func start(_ module: Module) {
@@ -55,14 +56,13 @@ final class Monitor {
     /// Reads what only the panel of this module shows.
     private func startDetails(of module: Module) {
         if let metric = module.processMetric {
-            read(module, id: Self.processesID, every: .seconds(3), with: { ProcessSampler(metric) }, into: \.processes)
+            readDetails(of: module, id: Self.processesID, with: { ProcessSampler(metric) }, into: \.processes)
         }
-        let id = Self.detailsID
         switch module {
-        case .cpu: read(module, id: id, every: .seconds(3), with: CPUDetailsSampler.init, into: \.cpuDetails)
-        case .ssd: read(module, id: id, every: .seconds(3), with: DiskActivitySampler.init, into: \.diskActivity)
-        case .network: read(module, id: id, every: .seconds(3), with: NetworkDetailsSampler.init, into: \.networkDetails)
-        case .battery: read(module, id: id, every: .seconds(3), with: BatteryDetailsSampler.init, into: \.batteryDetails)
+        case .cpu: readDetails(of: module, with: CPUDetailsSampler.init, into: \.cpuDetails)
+        case .ssd: readDetails(of: module, with: DiskActivitySampler.init, into: \.diskActivity)
+        case .network: readDetails(of: module, with: NetworkDetailsSampler.init, into: \.networkDetails)
+        case .battery: readDetails(of: module, with: BatteryDetailsSampler.init, into: \.batteryDetails)
         case .gpu, .ram, .temperature, .power: break
         }
     }
@@ -75,17 +75,30 @@ final class Monitor {
 
     private func read<S: Sampler>(
         _ module: Module,
-        id: String? = nil,
         every interval: Duration,
         with makeSampler: @escaping @Sendable () -> S,
         into path: WritableKeyPath<Readings, S.Reading?> & Sendable
     ) {
-        scheduler.add(id ?? module.rawValue, every: interval, makeSampler: makeSampler) { [weak self] in
+        scheduler.add(module.rawValue, every: interval, makeSampler: makeSampler) { [weak self] in
             self?.store($0, of: module, into: path)
         }
     }
 
+    private func readDetails<S: Sampler>(
+        of module: Module,
+        id: String = detailsID,
+        with makeSampler: @escaping @Sendable () -> S,
+        into path: WritableKeyPath<Readings, S.Reading?> & Sendable
+    ) {
+        scheduler.add(id, every: .seconds(3), makeSampler: makeSampler) { [weak self] in
+            // A slow reading can arrive when another panel is already open, which must not show it.
+            guard let self, openPanel == module else { return }
+            store($0, of: module, into: path)
+        }
+    }
+
     private func store<Reading>(_ reading: Reading?, of module: Module, into path: WritableKeyPath<Readings, Reading?>) {
+        guard running.contains(module) else { return }
         readings[keyPath: path] = reading
         onChange(module)
     }

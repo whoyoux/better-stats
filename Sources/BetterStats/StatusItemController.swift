@@ -53,6 +53,8 @@ final class StatusItemController: NSObject {
 
     @objc private func clicked() {
         let event = NSApp.currentEvent
+        // The user is moving the item.
+        if event?.modifierFlags.contains(.command) == true { return }
         if event?.type == .rightMouseDown || event?.modifierFlags.contains(.control) == true {
             showMenu()
         } else {

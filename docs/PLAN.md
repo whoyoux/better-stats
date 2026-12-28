@@ -335,6 +335,18 @@ the 3 s tick.
   The question replaces the list inside the panel, because a separate window would
   close the panel.
 
+*Cost after stage 4* (28 Dec 2026, MacBook Air M1, macOS 27.2.1):
+
+| Situation | CPU, one core | Memory |
+| --- | --- | --- |
+| 4 modules, no panel opened yet | 0.07% | 13.3 MB |
+| 8 modules, no panel opened yet | 0.13% | 16.8 MB |
+| 4 modules, closed again after 40 openings | 0.10% | 23.5 MB |
+| CPU panel open | 0.33%, plus one `ps` every 3 s | |
+
+The CPU figures depend on how often values change. Run side by side, the builds
+from stage 3 and stage 4 used the same amount.
+
 ## Stage 5: Settings
 
 - [ ] **5.1 Preferences.** Typed wrapper over `UserDefaults` with defaults in one
