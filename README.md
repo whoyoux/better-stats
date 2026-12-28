@@ -7,7 +7,7 @@ temperature, power and battery readings. Native Swift, no dependencies.
 
 **Status:** early development. Previews are on the
 [Releases](https://github.com/whoyoux/better-stats/releases) page, signed and
-notarized. Panels and Settings are still missing.
+notarized. Settings are still missing.
 
 - Requires Apple Silicon and macOS 15 or later
 - [Plan](docs/PLAN.md)
