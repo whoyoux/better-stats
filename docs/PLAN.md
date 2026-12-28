@@ -149,7 +149,7 @@ certificates at a time.
   for G2 was also tried on certificates of installed apps: it accepted Claude,
   ChatGPT, Godot and GitHub Desktop and refused Awake and Docker, which use the
   old authority. The real upload to GitHub is first tried in 2.2.
-- [ ] **2.2 Owner: create the certificate and the API key.** About five steps, all
+- [x] **2.2 Owner: create the certificate and the API key.** About five steps, all
   done by the Account Holder. [RELEASING.md](RELEASING.md) has the details:
   1. Run `scripts/setup-signing.sh request`.
   2. On developer.apple.com, Certificates, add a **Developer ID Application**
@@ -178,10 +178,17 @@ certificates at a time.
   Apple rejects a file, gives no answer, or a file is not really notarized
   (simulated answers). The workflow was checked for valid YAML and shell syntax
   only. It runs for real for the first time in 2.4.
-- [ ] **2.4 First signed build.** After the owner agrees, tag `v0.1.0` and mark
+- [x] **2.4 First signed build.** After the owner agrees, tag `v0.1.0` and mark
   the release as a pre-release.
   *Done when* the DMG downloaded from GitHub passes `spctl -a -vv` and
   `stapler validate`, and the app opens normally after a browser download.
+
+  *Checked* (28 Dec 2026): the first run published
+  [v0.1.0](https://github.com/whoyoux/better-stats/releases/tag/v0.1.0). The
+  downloaded DMG and ZIP pass `spctl`, `stapler validate`,
+  `syspolicy_check distribution` and their checksums, with the download flag set.
+  The certificate is from G2 and expires on **27 January 2028**. Double-clicking
+  a browser download was left to the owner.
 - [x] **2.5 Renewal note.** `docs/RELEASING.md`: how to release, how to renew the
   certificate each year, and how to revoke it and the API key after a leak.
   *Done when* the steps match the scripts.
