@@ -34,12 +34,13 @@ MIT licence (as in `whoyoux/awake`), 3 s refresh.
 ## Being light is the main feature
 
 Every change is judged against these budgets, checked with `scripts/measure.sh`
-(task 1.5) on a release build:
+(task 1.5) on a release build. They were lowered after stage 3, which measured
+about half of each:
 
 | Situation | CPU, average of one core | Memory (`footprint`) |
 | --- | --- | --- |
-| 4 core modules visible, panel closed | at most 0.5% | at most 20 MB |
-| All 8 modules visible, panel closed | at most 1.0% | at most 25 MB |
+| 4 core modules visible, panel closed | at most 0.15% | at most 18 MB |
+| All 8 modules visible, panel closed | at most 0.25% | at most 22 MB |
 | After opening and closing panels | same as above | at most 35 MB |
 
 For comparison, Stats 3.1.5 on the owner's M1 averaged 2.6% of a core over six

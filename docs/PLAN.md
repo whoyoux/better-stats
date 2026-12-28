@@ -250,10 +250,20 @@ the 3 s tick.
 
   *Checked:* charge, charging state and time left match `pmset -g batt`. Hiding it on a
   Mac without a battery could not be tried.
-- [ ] **3.9 Cost check.** Run `scripts/measure.sh` with 4 and with 8 modules.
+- [x] **3.9 Cost check.** Run `scripts/measure.sh` with 4 and with 8 modules.
   *Done when* both budgets are met. If not, reduce redraws before going on. Stage 1
   came in far below them, so lower the budgets to about twice what is measured
   here.
+
+  *Result* (28 Dec 2026, MacBook Air M1):
+
+  | Modules | CPU, one core | Memory | New budget |
+  | --- | --- | --- | --- |
+  | CPU, GPU, RAM, SSD | 0.03% | 13.3 MB | 0.15%, 18 MB |
+  | All 8 | 0.10% | 16.4 MB | 0.25%, 22 MB |
+
+  With all 8, macOS probably hid two items for lack of space. They are still
+  updated, but may cost a little more when visible.
 
 ## Stage 4: Panels
 

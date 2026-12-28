@@ -4,11 +4,14 @@
 #
 # Usage: scripts/measure.sh [--cpu <percent>] [--memory <MB>] [--seconds <n>] [-- <arguments for the app>]
 #
+# The default budgets are those for all 8 modules. For the 4 core modules:
+#   scripts/measure.sh --cpu 0.15 --memory 18 -- -modules '(cpu, gpu, ram, ssd)'
+#
 # CPU is the average share of one core. Memory is the physical footprint, the figure Activity Monitor shows.
 set -euo pipefail
 cd "${0:A:h}/.."
 
-CPU_BUDGET=0.5 MEMORY_BUDGET=20 SECONDS_MEASURED=30 SETTLE=6
+CPU_BUDGET=0.25 MEMORY_BUDGET=22 SECONDS_MEASURED=30 SETTLE=6
 while (( $# )); do
     case "$1" in
         --cpu) CPU_BUDGET=$2; shift 2 ;;
