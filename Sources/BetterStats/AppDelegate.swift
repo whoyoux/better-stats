@@ -7,6 +7,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let scheduler = Scheduler()
     private lazy var monitor = Monitor(scheduler: scheduler)
     private lazy var menuBar = MenuBar(monitor: monitor)
+    /// Exists only while eco mode is on.
+    private var energy: EnergyMonitor?
     private lazy var settings = SettingsWindow(
         preferences: preferences, loginItem: loginItem, monitor: monitor, menuBar: menuBar
     )
@@ -41,11 +43,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func applyPreferences() {
-        monitor.refreshInterval = .seconds(preferences.refreshSeconds)
+        if !preferences.ecoMode {
+            energy = nil
+        } else if energy == nil {
+            energy = EnergyMonitor { [weak self] in self?.applyRefreshInterval() }
+        }
+        applyRefreshInterval()
         monitor.temperatureUnit = preferences.temperatureUnit.unit
         monitor.limits = preferences.colors ? preferences.limits : nil
         menuBar.style = preferences.itemStyle
         menuBar.show(preferences.modules)
+    }
+
+    private func applyRefreshInterval() {
+        monitor.refreshInterval = preferences.refreshInterval(isSavingEnergy: EnergyMonitor.isSavingEnergy)
     }
 
     private func pauseDuringSleep() {

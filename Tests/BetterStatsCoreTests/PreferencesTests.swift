@@ -63,6 +63,15 @@ import Testing
         #expect(Preferences(defaults: defaults).modules == [.ram])
     }
 
+    @Test func ecoModeRefreshesLessOften() {
+        let preferences = Preferences(defaults: defaults)
+        #expect(preferences.refreshInterval(isSavingEnergy: false) == .seconds(3))
+        #expect(preferences.refreshInterval(isSavingEnergy: true) == .seconds(10))
+        preferences.ecoMode = false
+        #expect(preferences.refreshInterval(isSavingEnergy: true) == .seconds(3))
+        #expect(!Preferences(defaults: defaults).ecoMode)
+    }
+
     @Test func limitsAreSaved() {
         let preferences = Preferences(defaults: defaults)
         #expect(preferences.colors)

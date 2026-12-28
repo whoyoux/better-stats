@@ -45,13 +45,16 @@ struct GeneralSettings: View {
                 Picker("Refresh every", selection: $preferences.refreshSeconds) {
                     ForEach(Preferences.refreshChoices, id: \.self) { Text("\($0) seconds").tag($0) }
                 }
+                Toggle("Eco mode", isOn: $preferences.ecoMode)
+            } footer: {
+                FooterText("Eco mode refreshes every \(Preferences.ecoSeconds) seconds on battery and in Low Power Mode, to save energy.")
+            }
+            Section {
                 Picker("Temperature", selection: $preferences.temperatureUnit) {
                     Text("Same as macOS").tag(TemperatureUnit.system)
                     Text("Celsius").tag(TemperatureUnit.celsius)
                     Text("Fahrenheit").tag(TemperatureUnit.fahrenheit)
                 }
-            } footer: {
-                FooterText("A longer interval uses less energy.")
             }
         }
         // The user may come back from System Settings.

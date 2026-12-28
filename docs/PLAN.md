@@ -432,9 +432,13 @@ from stage 3 and stage 4 used the same amount.
   the CPU turned red during a short load and plain after it. Unit tests cover peaks,
   values around a level, missing readings and saved levels. High memory pressure and a
   low battery are covered only by tests.
-- [ ] **6.2 Eco mode.** On battery or in Low Power Mode, the tick becomes 10 s.
+- [x] **6.2 Eco mode.** On battery or in Low Power Mode, the tick becomes 10 s.
   On by default, with a switch in the General tab. An open panel still refreshes
-  every 3 s.
+  every 3 s. A slower interval chosen by the user stays.
+
+  *Checked* in a copy that believed it was on battery: the CPU was read every 10 s, and
+  every 3 s while a panel was open. On mains power it was read every 3 s. macOS reports
+  both changes, so nothing is polled. *Not checked:* unplugging a real charger.
 - [ ] **6.3 Notifications**, off by default; permission is requested only when the
   first one is turned on in the Alerts tab. CPU above 90% for one minute, SSD
   nearly full, high thermal state, low battery. Each has a 30-minute cooldown.

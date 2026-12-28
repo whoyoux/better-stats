@@ -6,13 +6,14 @@ import Observation
     /// Changing these names loses what users have saved. They also work for one launch, for example:
     /// `-itemStyle symbol -modules '(cpu, ram)'`
     private enum Key: String, CaseIterable {
-        case itemStyle, modules, refreshSeconds, temperatureUnit, colors, limits
+        case itemStyle, modules, refreshSeconds, ecoMode, temperatureUnit, colors, limits
     }
 
     private enum Default {
         static let itemStyle = ItemStyle.label
         static let modules = Module.shownByDefault
         static let refreshSeconds = 3
+        static let ecoMode = true
         static let temperatureUnit = TemperatureUnit.system
         static let colors = true
         static let limits = Dictionary(uniqueKeysWithValues: Module.allCases.compactMap { module in
@@ -21,6 +22,8 @@ import Observation
     }
 
     public static let refreshChoices = [2, 3, 5, 10]
+    /// How often eco mode refreshes.
+    public static let ecoSeconds = 10
 
     public var itemStyle: ItemStyle {
         didSet { if itemStyle != oldValue { save(itemStyle.rawValue, as: .itemStyle) } }
@@ -32,6 +35,10 @@ import Observation
     /// How often readings are refreshed.
     public var refreshSeconds: Int {
         didSet { if refreshSeconds != oldValue { save(refreshSeconds, as: .refreshSeconds) } }
+    }
+    /// Whether to refresh less often on battery and in Low Power Mode.
+    public var ecoMode: Bool {
+        didSet { if ecoMode != oldValue { save(ecoMode, as: .ecoMode) } }
     }
     public var temperatureUnit: TemperatureUnit {
         didSet { if temperatureUnit != oldValue { save(temperatureUnit.rawValue, as: .temperatureUnit) } }
@@ -51,6 +58,9 @@ import Observation
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        func bool(_ key: Key, _ defaultValue: Bool) -> Bool {
+            defaults.object(forKey: key.rawValue) == nil ? defaultValue : defaults.bool(forKey: key.rawValue)
+        }
         // Anything missing or unknown, for example from a later version, becomes the default.
         itemStyle = defaults.string(forKey: Key.itemStyle.rawValue).flatMap(ItemStyle.init) ?? Default.itemStyle
         temperatureUnit = defaults.string(forKey: Key.temperatureUnit.rawValue).flatMap(TemperatureUnit.init) ?? Default.temperatureUnit
@@ -58,7 +68,8 @@ import Observation
         self.modules = modules.isEmpty ? Default.modules : modules
         let seconds = defaults.integer(forKey: Key.refreshSeconds.rawValue)
         refreshSeconds = Self.refreshChoices.contains(seconds) ? seconds : Default.refreshSeconds
-        colors = defaults.object(forKey: Key.colors.rawValue) == nil ? Default.colors : defaults.bool(forKey: Key.colors.rawValue)
+        ecoMode = bool(.ecoMode, Default.ecoMode)
+        colors = bool(.colors, Default.colors)
         let saved = defaults.dictionary(forKey: Key.limits.rawValue) as? [String: [Int]] ?? [:]
         limits = Default.limits.merging(Self.limits(from: saved)) { $1 }
     }
@@ -75,6 +86,10 @@ import Observation
             if module.accepts(new) { limits[module] = new }
         }
         return limits
+    }
+
+    public func refreshInterval(isSavingEnergy: Bool) -> Duration {
+        .seconds(ecoMode && isSavingEnergy ? max(refreshSeconds, Self.ecoSeconds) : refreshSeconds)
     }
 
     /// False for the last visible module.
@@ -97,6 +112,7 @@ import Observation
         itemStyle = Default.itemStyle
         modules = Default.modules
         refreshSeconds = Default.refreshSeconds
+        ecoMode = Default.ecoMode
         temperatureUnit = Default.temperatureUnit
         colors = Default.colors
         limits = Default.limits
