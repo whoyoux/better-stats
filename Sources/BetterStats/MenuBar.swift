@@ -38,6 +38,10 @@ final class MenuBar {
             sample(module, every: .seconds(3), with: MemorySampler.init) { .value(Format.percent($0?.fraction)) }
         case .ssd:
             sample(module, every: .seconds(60), with: DiskSpaceSampler.init) { .value(Format.percent($0?.usedFraction)) }
+        case .network:
+            sample(module, every: .seconds(3), with: NetworkSampler.init) {
+                .rates(down: Format.rate($0?.download), up: Format.rate($0?.upload))
+            }
         default:
             break // Not connected yet, shows a dash.
         }

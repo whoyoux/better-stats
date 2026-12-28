@@ -226,9 +226,13 @@ the 3 s tick.
 
   *Checked:* free and total space match `df`. During an 839 MB write the speed sampler
   counted 832 MB. It is ready but not used yet: the panel in 4.3 starts it.
-- [ ] **3.5 Network**, 3 s. Download and upload of the primary interface, handling
+- [x] **3.5 Network**, 3 s. Download and upload of the primary interface, handling
   interface changes, counter resets and VPN. Compare with Activity Monitor
   during a download.
+
+  *Checked:* a 40 MB download limited to 5.2 MB/s showed 3-7 MB/s and added up to 44 MB
+  with other traffic. Interface changes and counter resets have unit tests. Not
+  tried with a real VPN.
 - [ ] **3.6 Temperature**, 6 s. CPU average in the menu bar. °C or °F follows the
   system setting. GPU sensors read exactly 30.0 while the GPU is idle on M1:
   treat that as "idle", not as a temperature.
