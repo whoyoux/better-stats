@@ -477,8 +477,14 @@ the build from stage 5 used the same. Run side by side on a quiet Mac, stage 6 n
 
 ## Stage 7: Version 1.0
 
-- [ ] **7.1 App icon.** Simple and readable at small sizes. Show the owner two or
+- [x] **7.1 App icon.** Simple and readable at small sizes. Show the owner two or
   three options first.
+
+  The owner chose the chart over level meters and a gauge. The drawing is
+  `assets/icon.svg`, and `scripts/make-icon.swift` turns it into the `.icns` file.
+
+  *Checked:* how macOS itself draws the icon from 16 to 256 points. The first version
+  got a grey tile at 16 and 32, which the script now avoids.
 - [ ] **7.2 Polish.** VoiceOver labels for items and panels, light and dark menu
   bar, two displays, full-screen apps, a notched display if available, Reduce
   Transparency, Increase Contrast, first launch with no preferences. A panel

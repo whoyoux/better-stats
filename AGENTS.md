@@ -22,6 +22,7 @@ Do not reopen these without asking the owner.
 | Extras | Colour above a threshold, eco mode on battery, threshold notifications (off by default), quitting a process from the panel (always confirmed). |
 | Launch at login | On by default, can be turned off in Settings. |
 | Platform | Apple Silicon only, macOS 15 or later. |
+| Icon | A turquoise chart line on dark blue, `assets/icon.svg`. |
 | Language | The app is in English only. |
 | Temperature | Always shown with its unit, °C or °F. The unit can be changed in Settings. |
 | Updates | No updater. Users download releases from GitHub. |
