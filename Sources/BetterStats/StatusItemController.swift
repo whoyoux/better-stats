@@ -11,13 +11,10 @@ final class StatusItemController: NSObject {
     var onVisibilityChange: () -> Void = {}
 
     /// - Parameter onClick: called for a click with the main button. The other button opens a menu.
-    init(module: Module, style: ItemStyle, onClick: @escaping (StatusItemController) -> Void) {
+    init(module: Module, content: ItemContent, onClick: @escaping (StatusItemController) -> Void) {
         self.module = module
         self.onClick = onClick
-        view = ItemView(
-            content: ItemContent(label: module.label, symbol: module.symbol, text: module.missingText, style: style),
-            widestText: module.widestText
-        )
+        view = ItemView(content: content, widestText: module.widestText)
         Self.setFirstPosition(of: module)
         item = NSStatusBar.system.statusItem(withLength: view.fittingWidth)
         super.init()
@@ -38,21 +35,10 @@ final class StatusItemController: NSObject {
         )
     }
 
-    var style: ItemStyle {
-        get { view.content.style }
-        set {
-            guard newValue != style else { return }
-            view.content.style = newValue
-            item.length = view.fittingWidth
-        }
-    }
-
-    /// - Parameter symbol: replaces the module's usual symbol, for example with the battery level.
-    func show(_ text: ItemText, symbol: String? = nil) {
-        var content = view.content
-        content.text = text
-        if let symbol { content.symbol = symbol }
+    func show(_ content: ItemContent) {
+        let changesWidth = content.style != view.content.style
         view.content = content
+        if changesWidth { item.length = view.fittingWidth }
     }
 
     func remove() {
@@ -111,13 +97,4 @@ final class StatusItemController: NSObject {
 
     /// Never change this: macOS and the user's preferences remember positions under it. Version 0.1.0 used plain "cpu".
     private static func savedName(of module: Module) -> String { "module-\(module.rawValue)" }
-}
-
-private extension Module {
-    var missingText: ItemText {
-        switch widestText {
-        case .value: .value(Format.missing)
-        case .rates: .rates(down: Format.missing, up: Format.missing)
-        }
-    }
 }

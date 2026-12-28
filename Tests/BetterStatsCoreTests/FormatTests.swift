@@ -17,8 +17,8 @@ import Testing
     }
 
     @Test func temperature() {
-        #expect(Format.temperature(46.6, in: .celsius) == "47°")
-        #expect(Format.temperature(46.6, in: .fahrenheit) == "116°")
+        #expect(Format.temperature(46.6, in: .celsius) == "47°C")
+        #expect(Format.temperature(46.6, in: .fahrenheit) == "116°F")
     }
 
     @Test(arguments: [(0.44, "0.4W"), (9.61, "9.6W"), (9.96, "10W"), (12.5, "13W"), (104, "104W")])

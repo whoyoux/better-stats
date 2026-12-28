@@ -16,13 +16,14 @@ Do not reopen these without asking the owner.
 | Topic | Decision |
 | --- | --- |
 | Menu bar | One separate item per module. Order is changed with ⌘-drag. Each can be hidden. |
-| Item style | Default: small label over the value. Alternative in Settings: SF Symbol + value on one line. |
+| Item style | Default: small label over the value, both aligned to the left. Alternative in Settings: SF Symbol + value on one line. |
 | Modules | CPU, GPU, RAM, SSD, Network, Temperature, Power, Battery. The first launch shows only CPU, GPU, RAM and SSD. All can be turned on and off. |
 | Panel | Big number, chart, 3-4 details, top 5 processes where they make sense. |
 | Extras | Colour above a threshold, eco mode on battery, threshold notifications (off by default), quitting a process from the panel (always confirmed). |
 | Launch at login | On by default, can be turned off in Settings. |
 | Platform | Apple Silicon only, macOS 15 or later. |
 | Language | The app is in English only. |
+| Temperature | Always shown with its unit, °C or °F. The unit can be changed in Settings. |
 | Updates | No updater. Users download releases from GitHub. |
 | Releases | Built, signed and notarized by GitHub Actions in this public repo. |
 | Signing | A **new** Developer ID certificate and a **new** App Store Connect API key, used only by this repo. |
@@ -92,6 +93,10 @@ Found by testing, not documented by Apple:
   `didChangeOcclusionStateNotification` reports changes.
 - A SwiftUI switch with a hidden label has no press action for VoiceOver. Add
   `accessibilityAction`, as `ModulesSettings` does.
+- `UNUserNotificationCenter.current()` crashes outside an app bundle, for example with
+  `swift run`. `Notifier` checks for a bundle first.
+- Switching Spaces or full-screen apps makes macOS redraw every item several times,
+  which costs the app some 50 ms. Measure on a quiet Mac.
 - Another app in full screen hides the menu bar. Check `occlusionState` before
   trusting a screenshot or a cost measurement.
 

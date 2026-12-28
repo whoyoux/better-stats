@@ -3,13 +3,27 @@ import Foundation
 /// The latest reading of every module, with the recent past for the charts. Turns readings into what is shown.
 public struct Readings: Sendable {
     public var temperatureUnit: UnitTemperature
+    /// When values turn orange and red. Nil keeps everything plain.
+    public var limits: [Module: Limits]? {
+        didSet { if limits != oldValue { for module in Module.allCases { updateAttention(of: module, atOnce: true) } } }
+    }
 
     // A missing reading leaves no gap in the chart.
 
-    public var cpu: CPUUsage? { didSet { if let cpu { cpuHistory.append(cpu.total) } } }
-    public var gpu: GPUUsage? { didSet { if let gpu { gpuHistory.append(gpu.utilization) } } }
+    public var cpu: CPUUsage? {
+        didSet {
+            if let cpu { cpuHistory.append(cpu.total) }
+            updateAttention(of: .cpu)
+        }
+    }
+    public var gpu: GPUUsage? {
+        didSet {
+            if let gpu { gpuHistory.append(gpu.utilization) }
+            updateAttention(of: .gpu)
+        }
+    }
     public var ram: MemoryUsage? { didSet { if let ram { ramHistory.append(ram.fraction) } } }
-    public var ssd: DiskSpace?
+    public var ssd: DiskSpace? { didSet { updateAttention(of: .ssd) } }
     public var network: NetworkActivity? {
         didSet {
             guard let network else { return }
@@ -18,7 +32,10 @@ public struct Readings: Sendable {
         }
     }
     public var temperature: TemperatureReading? {
-        didSet { if let average = temperature?.cpu?.average { temperatureHistory.append(average) } }
+        didSet {
+            if let average = temperature?.cpu?.average { temperatureHistory.append(average) }
+            updateAttention(of: .temperature)
+        }
     }
     public var power: PowerReading? {
         didSet {
@@ -29,7 +46,7 @@ public struct Readings: Sendable {
             powerPeak = max(powerPeak, power.system)
         }
     }
-    public var battery: BatteryReading?
+    public var battery: BatteryReading? { didSet { updateAttention(of: .battery) } }
 
     // Only read while the panel that shows them is open.
 
@@ -49,6 +66,7 @@ public struct Readings: Sendable {
     private var powerSum = 0.0
     private var powerCount = 0
     private var powerPeak = 0.0
+    private var meters: [Module: AttentionMeter] = [:]
 
     public init(temperatureUnit: UnitTemperature) {
         self.temperatureUnit = temperatureUnit
@@ -73,7 +91,54 @@ public struct Readings: Sendable {
         (cpuDetails, diskActivity, networkDetails, batteryDetails, processes) = (nil, nil, nil, nil, nil)
     }
 
+    // MARK: - Colours
+
+    /// Always normal for modules without limits, and for all while the colours are off.
+    public func attention(for module: Module) -> Attention {
+        guard limits != nil else { return .normal }
+        guard module == .ram else { return meters[module]?.level ?? .normal }
+        return switch ram?.pressure {
+        case .critical: .critical
+        case .warning: .warning
+        case .normal, nil: .normal
+        }
+    }
+
+    /// - Parameter atOnce: does not wait for a second reading, because the user is changing the limits.
+    private mutating func updateAttention(of module: Module, atOnce: Bool = false) {
+        guard let limits = limits?[module] else {
+            meters[module] = nil
+            return
+        }
+        // These two change slowly, and the next reading may be minutes away.
+        let isSteady = module == .ssd || module == .battery
+        var meter = atOnce ? AttentionMeter() : meters[module] ?? AttentionMeter()
+        meter.add(wholeValue(of: module), limits: limits, needsProof: !isSteady && !atOnce)
+        meters[module] = meter
+    }
+
+    /// Rounded like the text on screen, so that the colour changes together with the number.
+    private func wholeValue(of module: Module) -> Int? {
+        func percent(_ fraction: Double?) -> Int? { fraction.map { Int(($0 * 100).rounded()) } }
+        return switch module {
+        case .cpu: percent(cpu?.total)
+        case .gpu: percent(gpu?.utilization)
+        case .ssd: percent(ssd?.usedFraction)
+        case .temperature: (temperature?.cpu?.average).map { Int($0.rounded()) }
+        // There is nothing to do about a low battery that is plugged in.
+        case .battery: battery?.isPluggedIn == false ? percent(battery?.charge) : nil
+        case .ram, .network, .power: nil
+        }
+    }
+
     // MARK: - Menu bar
+
+    public func item(for module: Module, style: ItemStyle) -> ItemContent {
+        ItemContent(
+            label: module.label, symbol: battery.flatMap { module == .battery ? $0.symbol : nil } ?? module.symbol,
+            text: text(for: module), style: style, attention: attention(for: module)
+        )
+    }
 
     /// The value of a menu bar item, which is also the big number in the panel.
     public func text(for module: Module) -> ItemText {
@@ -89,15 +154,11 @@ public struct Readings: Sendable {
         }
     }
 
-    /// Replaces the module's usual symbol. Nil for modules whose symbol never changes.
-    public func symbol(for module: Module) -> String? {
-        module == .battery ? battery?.symbol : nil
-    }
-
     // MARK: - Panels
 
     public func panel(for module: Module) -> PanelContent {
         var content = PanelContent(title: module.title, value: text(for: module), chart: chart(for: module), rows: rows(for: module))
+        content.attention = attention(for: module)
         switch module {
         case .cpu: content.cores = cores
         case .temperature: content.title = "CPU Temperature"

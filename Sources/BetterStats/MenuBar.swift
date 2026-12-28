@@ -8,7 +8,9 @@ import Observation
     private(set) var crowdedOut: Set<Module> = []
 
     private let monitor: Monitor
-    @ObservationIgnored var style = ItemStyle.label { didSet { for item in items.values { item.style = style } } }
+    @ObservationIgnored var style = ItemStyle.label {
+        didSet { for (module, item) in items { item.show(monitor.readings.item(for: module, style: style)) } }
+    }
     private let panel: PanelController
     @ObservationIgnored private var items: [Module: StatusItemController] = [:]
 
@@ -36,12 +38,19 @@ import Observation
         }
         // macOS usually puts each new item to the left of the earlier ones, so start from the right.
         for module in Module.allCases.reversed() where modules.contains(module) && items[module] == nil {
-            let item = StatusItemController(module: module, style: style) { [panel] in panel.toggle($0) }
+            let content = monitor.readings.item(for: module, style: style)
+            let item = StatusItemController(module: module, content: content) { [panel] in panel.toggle($0) }
             item.onVisibilityChange = { [weak self] in self?.checkForSpaceSoon() }
             items[module] = item
         }
         monitor.visible = modules
         checkForSpaceSoon()
+    }
+
+    /// Does nothing for a module that is not in the menu bar.
+    func openPanel(of module: Module) {
+        guard let item = items[module], !panel.isOpen(for: item) else { return }
+        panel.toggle(item)
     }
 
     /// Later, because macOS needs a moment to place new items, and moves the others meanwhile.
@@ -57,7 +66,7 @@ import Observation
     }
 
     private func refresh(_ module: Module) {
-        items[module]?.show(monitor.readings.text(for: module), symbol: monitor.readings.symbol(for: module))
+        items[module]?.show(monitor.readings.item(for: module, style: style))
         panel.refresh()
     }
 }

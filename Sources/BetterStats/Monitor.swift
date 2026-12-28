@@ -8,6 +8,9 @@ import Observation
     /// Called after each reading of a module.
     @ObservationIgnored var onChange: (Module) -> Void = { _ in }
 
+    /// Called when it is time to notify the user.
+    @ObservationIgnored var onAlert: (Alert, AlertMessage) -> Void = { _, _ in }
+
     /// Modules in the menu bar.
     @ObservationIgnored var visible: Set<Module> = [] { didSet { update() } }
     /// Settings show the value of every module, also of those that are off.
@@ -37,11 +40,33 @@ import Observation
         }
     }
 
+    /// When values turn orange and red. Nil keeps everything plain.
+    var limits: [Module: Limits]? {
+        get { readings.limits }
+        set {
+            guard newValue != readings.limits else { return }
+            readings.limits = newValue
+            for module in running { onChange(module) }
+        }
+    }
+
+    /// What to notify about.
+    @ObservationIgnored var alerts: Set<Alert> = [] {
+        didSet {
+            guard alerts != oldValue else { return }
+            for alert in oldValue.subtracting(alerts) { watcher.forget(alert) }
+            update()
+            watchHeat()
+        }
+    }
+
     private static let detailsID = "details"
     private static let processesID = "processes"
     private let scheduler: Scheduler
     @ObservationIgnored private var running: Set<Module> = []
     @ObservationIgnored private var batteryMonitor: BatteryMonitor?
+    @ObservationIgnored private var watcher = AlertWatcher()
+    @ObservationIgnored private var heatObserver: (any NSObjectProtocol)?
 
     init(scheduler: Scheduler) {
         self.scheduler = scheduler
@@ -50,6 +75,7 @@ import Observation
     private func update() {
         // These two panels show a temperature, even when the module with all temperatures is hidden.
         var needed = openPanel == .gpu || openPanel == .ssd ? visible.union([.temperature]) : visible
+        needed.formUnion(alerts.compactMap(\.module))
         if showsPreviews { needed = Set(Module.allCases) }
         let before = running
         running = needed
@@ -123,5 +149,25 @@ import Observation
         guard running.contains(module) else { return }
         readings[keyPath: path] = reading
         onChange(module)
+        for alert in alerts where alert.module == module { check(alert) }
+    }
+
+    private func check(_ alert: Alert) {
+        if let message = watcher.check(alert, readings) { onAlert(alert, message) }
+    }
+
+    /// macOS says when the thermal state changes, so there is nothing to read.
+    private func watchHeat() {
+        if !alerts.contains(.heat) {
+            if let heatObserver { NotificationCenter.default.removeObserver(heatObserver) }
+            heatObserver = nil
+        } else if heatObserver == nil {
+            heatObserver = NotificationCenter.default.addObserver(
+                forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.check(.heat) }
+            }
+            check(.heat)
+        }
     }
 }

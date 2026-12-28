@@ -23,8 +23,8 @@ Stage 3 does not depend on it, so carry on if that task is waiting.
 Default style, small label over the value:
 
 ```
- CPU   GPU   RAM   SSD    ↓ 1.2 MB/s   TEMP   PWR   BAT
- 23%   31%   64%   76%    ↑   84 KB/s   47°   9.6W  74%
+ CPU   GPU   RAM   SSD   ↓ 1.2 MB/s   TEMP   PWR   BAT
+ 23%   31%   64%   76%   ↑ 84 KB/s    47°C   9.6W  74%
 ```
 
 Alternative style: SF Symbol and value on one line. Network keeps two lines in
@@ -417,20 +417,63 @@ from stage 3 and stage 4 used the same amount.
 
 ## Stage 6: Extras
 
-- [ ] **6.1 Colour above a threshold.** Orange at the first level, red at the
-  second, plain otherwise. It must rise above a level for two samples and fall 5
+- [x] **6.1 Colour above a threshold.** Orange at the first level, red at the
+  second, plain otherwise. It must reach a level for two samples and fall more than 5
   points below it to change back, so it does not flicker. Defaults: CPU and GPU
   80/95%, SSD 85/95%, battery 20/10%, temperature 85/95 °C. RAM uses the
   system's memory pressure, not a percentage, because macOS fills RAM on purpose.
   The levels can be changed in a new Alerts tab in Settings.
-- [ ] **6.2 Eco mode.** On battery or in Low Power Mode, the tick becomes 10 s.
+
+  Only the value changes colour, in the menu bar and in the panel. SSD and battery do
+  not wait for a second sample, because they never jump and the next one may be minutes
+  away. A battery that is plugged in stays plain.
+
+  *Checked* in the real menu bar with lower levels: the SSD was orange from the start,
+  the CPU turned red during a short load and plain after it. Unit tests cover peaks,
+  values around a level, missing readings and saved levels. High memory pressure and a
+  low battery are covered only by tests.
+- [x] **6.2 Eco mode.** On battery or in Low Power Mode, the tick becomes 10 s.
   On by default, with a switch in the General tab. An open panel still refreshes
-  every 3 s.
+  every 3 s. A slower interval chosen by the user stays.
+
+  *Checked* in a copy that believed it was on battery: the CPU was read every 10 s, and
+  every 3 s while a panel was open. On mains power it was read every 3 s. macOS reports
+  both changes, so nothing is polled. *Not checked:* unplugging a real charger.
 - [ ] **6.3 Notifications**, off by default; permission is requested only when the
-  first one is turned on in the Alerts tab. CPU above 90% for one minute, SSD
-  nearly full, high thermal state, low battery. Each has a 30-minute cooldown.
-- [ ] **6.4 Cost check** with everything turned on.
+  first one is turned on in the Alerts tab. CPU at 90% for one minute, SSD 95% full,
+  high thermal state, battery at 20%. These levels are fixed and do not depend on the
+  colours. Each has a 30-minute cooldown, and one problem is reported only once, so a
+  disk that stays full does not notify every half an hour. A click opens the panel of
+  the module, if it is in the menu bar.
+
+  **Owner:** the code is ready. In the installed app, turn on "CPU stays at 90% or
+  more for a minute" in Settings, Alerts, and allow notifications. Then load the CPU:
+  `for i in {1..8}; do yes >/dev/null & done; sleep 80; killall yes`. A
+  notification should come after about a minute, and a click on it should open the CPU
+  panel. The box stays empty until that is confirmed, because only the owner can give
+  the permission.
+
+  *Checked:* unit tests cover the minute, the cooldown, sleep, and a problem that
+  lasts. In a copy with low levels and a stand-in for sending, hidden modules were
+  read only for their alerts, each problem was reported once, and a click opened the
+  right panel. The switches work in the real window. *Not checked:* a real
+  notification.
+- [x] **6.4 Cost check** with everything turned on.
   *Done when* the budgets are met and the results are written below.
+
+*Cost after stage 6*, on the same Mac. All budgets are met:
+
+| Situation | CPU, one core | Memory |
+| --- | --- | --- |
+| 4 modules, colours on | 0.07% | 14.1 MB |
+| 8 modules, colours and all four alerts on | 0.17% | 17.4 MB |
+| 4 modules, closed again after 40 openings | | 25.2 MB |
+
+A first run showed 0.30% for 4 modules. The reason was not the app: while the user
+switches Spaces or full-screen apps, macOS moves and redraws all items several times.
+That took 60 to 230 million instructions per switch, of which about 4% were ours, and
+the build from stage 5 used the same. Run side by side on a quiet Mac, stage 6 needed
+0.05% and stage 5 0.04%.
 
 ## Stage 7: Version 1.0
 

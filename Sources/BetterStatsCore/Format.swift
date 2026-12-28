@@ -29,11 +29,11 @@ public enum Format {
         return "\(short(value, tenths: unit != "KB/s")) \(unit)"
     }
 
-    /// Without the unit's letter, as in the Weather menu bar item.
+    /// With the unit, for example "47°C", because 57° alone could be either.
     public static func temperature(_ celsius: Double?, in unit: UnitTemperature) -> String {
         guard let celsius, celsius.isFinite else { return missing }
         let value = Measurement(value: celsius, unit: UnitTemperature.celsius).converted(to: unit).value
-        return "\(Int(value.rounded()))°"
+        return "\(Int(value.rounded()))\(unit.symbol)"
     }
 
     /// - Parameter spaced: "9.6 W" as in text, instead of "9.6W" for the menu bar.

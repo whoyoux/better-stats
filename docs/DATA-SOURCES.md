@@ -21,7 +21,9 @@ swiftc -O scripts/probe-sources.swift -o /tmp/probe-sources && /tmp/probe-source
 | Temperature | `IOHIDEventSystemClient`, private symbols | See below. |
 | System power | SMC key `PSTR` | Watts, `flt `. Adapter power is `PDTR`. |
 | Battery | `AppleSmartBattery`, `IOPSNotificationCreateRunLoopSource` | See below. |
-| Thermal state | `ProcessInfo.thermalState` | Public API. |
+| Thermal state | `ProcessInfo.thermalState` | Public API. `thermalStateDidChangeNotification` reports changes. |
+| Charger plugged in | `IOPSCreateLimitedPowerNotification` | Silent while only the charge changes, unlike `IOPSNotificationCreateRunLoopSource`. |
+| Low Power Mode | `ProcessInfo.isLowPowerModeEnabled` | `NSProcessInfoPowerStateDidChange` reports changes, on any thread. |
 
 ## Temperature
 

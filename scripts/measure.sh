@@ -6,6 +6,9 @@
 #
 # Measures the 4 core modules by default, and all 8 with --all. Each has its own budgets.
 #
+# Do not switch Spaces or full-screen apps meanwhile. macOS then redraws all menu bar items several times, which takes
+# some 50 ms of CPU time and has nothing to do with what is measured here.
+#
 # CPU is the average share of one core. Memory is the physical footprint, the figure Activity Monitor shows.
 set -euo pipefail
 cd "${0:A:h}/.."

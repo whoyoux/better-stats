@@ -18,11 +18,14 @@ public struct ItemContent: Equatable, Sendable {
     public var symbol: String
     public var text: ItemText
     public var style: ItemStyle
+    /// Sets the colour of the text.
+    public var attention: Attention
 
-    public init(label: String, symbol: String, text: ItemText, style: ItemStyle) {
+    public init(label: String, symbol: String, text: ItemText, style: ItemStyle, attention: Attention = .normal) {
         self.label = label
         self.symbol = symbol
         self.text = text
         self.style = style
+        self.attention = attention
     }
 }
