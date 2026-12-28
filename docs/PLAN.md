@@ -27,7 +27,7 @@ Default style, small label over the value:
  23%   31%   64%   76%   ↑ 84 KB/s    47°C   9.6W  74%
 ```
 
-Alternative style: SF Symbol and value on one line. Network keeps two lines in
+Alternative style: SF Symbol and value on one line (the GPU has a drawn graphics card). Network keeps two lines in
 both styles.
 
 Panel, about 260 pt wide, system material, no custom colours except the accent:
@@ -511,6 +511,9 @@ the build from stage 5 used the same. Run side by side on a quiet Mac, stage 6 n
   *Checked so far:* a run with 25 readings a second instead of one every 3 s, all 8
   modules on. In 90 seconds it took as many readings as in about 2 hours. Memory stayed
   at 17.1 to 17.2 MB, and `leaks` found none.
+  When reading the day's figures, remember that moving the mouse over an open panel or
+  Settings takes about 14% of a core for as long as it moves. That is what SwiftUI
+  needs to follow the mouse, and views without any hover code cost the same.
 - [x] **7.4 README.** Screenshots, install steps, requirements, privacy note (no
   network requests at all), and measured numbers compared with Stats.
 

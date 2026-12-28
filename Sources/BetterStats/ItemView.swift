@@ -211,8 +211,10 @@ final class ItemView: NSView {
     // MARK: - Images
 
     private func symbolImage(_ name: String, pointSize: CGFloat, weight: NSFont.Weight = .regular, color: CGColor) -> NSImage? {
+        let color = NSColor(cgColor: color) ?? .labelColor
+        if name == Module.graphicsCardSymbol { return GraphicsCard.image(color: color) }
         let configuration = NSImage.SymbolConfiguration(pointSize: pointSize, weight: weight)
-            .applying(.init(paletteColors: [NSColor(cgColor: color) ?? .labelColor]))
+            .applying(.init(paletteColors: [color]))
         return NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(configuration)
     }
 

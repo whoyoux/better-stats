@@ -16,7 +16,7 @@ Do not reopen these without asking the owner.
 | Topic | Decision |
 | --- | --- |
 | Menu bar | One separate item per module. Order is changed with ⌘-drag. Each can be hidden. |
-| Item style | Default: small label over the value, both aligned to the left. Alternative in Settings: SF Symbol + value on one line. |
+| Item style | Default: small label over the value, both aligned to the left. Alternative in Settings: SF Symbol + value on one line. The GPU has its own icon, a graphics card (`GraphicsCard.swift`), because SF Symbols has none. |
 | Modules | CPU, GPU, RAM, SSD, Network, Temperature, Power, Battery. The first launch shows only CPU, GPU, RAM and SSD. All can be turned on and off. |
 | Panel | Big number, chart, 3-4 details, top 5 processes where they make sense. |
 | Extras | Colour above a threshold, eco mode on battery, threshold notifications (off by default), quitting a process from the panel (always confirmed). |
