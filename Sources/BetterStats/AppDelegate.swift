@@ -43,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func applyPreferences() {
         monitor.refreshInterval = .seconds(preferences.refreshSeconds)
         monitor.temperatureUnit = preferences.temperatureUnit.unit
+        monitor.limits = preferences.colors ? preferences.limits : nil
         menuBar.style = preferences.itemStyle
         menuBar.show(preferences.modules)
     }

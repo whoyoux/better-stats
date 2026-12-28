@@ -49,6 +49,7 @@ struct PanelView: View {
             switch model.content.value {
             case .value(let value):
                 Text(value).font(.system(size: 26, weight: .medium)).monospacedDigit()
+                    .foregroundStyle(model.content.attention.color.map { Color(nsColor: $0) } ?? .primary)
             case .rates(let down, let up):
                 VStack(alignment: .trailing, spacing: 0) {
                     rate(down, arrow: "arrow.down", color: .accentColor)

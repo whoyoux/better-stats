@@ -132,13 +132,17 @@ final class ItemView: NSView {
 
     private func rebuild() {
         var color = NSColor.labelColor.cgColor
-        effectiveAppearance.performAsCurrentDrawingAppearance { color = NSColor.labelColor.cgColor }
+        var valueColor = color
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            color = NSColor.labelColor.cgColor
+            valueColor = (content.attention.color ?? .labelColor).cgColor
+        }
         let scale = window?.backingScaleFactor ?? 2
 
         for (layer, font) in [(topLayer, arrangement == .label ? Metrics.labelFont : textFont), (bottomLayer, textFont)] {
             layer.font = font
             layer.fontSize = font.pointSize
-            layer.foregroundColor = color
+            layer.foregroundColor = layer === bottomLayer ? valueColor : color
             layer.contentsScale = scale
             layer.alignmentMode = switch arrangement {
             case .label: .center

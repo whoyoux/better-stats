@@ -417,12 +417,21 @@ from stage 3 and stage 4 used the same amount.
 
 ## Stage 6: Extras
 
-- [ ] **6.1 Colour above a threshold.** Orange at the first level, red at the
-  second, plain otherwise. It must rise above a level for two samples and fall 5
+- [x] **6.1 Colour above a threshold.** Orange at the first level, red at the
+  second, plain otherwise. It must reach a level for two samples and fall more than 5
   points below it to change back, so it does not flicker. Defaults: CPU and GPU
   80/95%, SSD 85/95%, battery 20/10%, temperature 85/95 °C. RAM uses the
   system's memory pressure, not a percentage, because macOS fills RAM on purpose.
   The levels can be changed in a new Alerts tab in Settings.
+
+  Only the value changes colour, in the menu bar and in the panel. SSD and battery do
+  not wait for a second sample, because they never jump and the next one may be minutes
+  away. A battery that is plugged in stays plain.
+
+  *Checked* in the real menu bar with lower levels: the SSD was orange from the start,
+  the CPU turned red during a short load and plain after it. Unit tests cover peaks,
+  values around a level, missing readings and saved levels. High memory pressure and a
+  low battery are covered only by tests.
 - [ ] **6.2 Eco mode.** On battery or in Low Power Mode, the tick becomes 10 s.
   On by default, with a switch in the General tab. An open panel still refreshes
   every 3 s.

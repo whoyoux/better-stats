@@ -35,12 +35,20 @@ enum Snapshots {
                 try png(of: tab, appearance: appearance).write(to: folder.appending(path: "\(file)-\(name).png"))
             }
             let preferences = Preferences(defaults: UserDefaults(suiteName: "BetterStatsSnapshots") ?? .standard)
+            for attention in [Attention.warning, .critical] {
+                var content = Readings.sample.panel(for: .cpu)
+                content.value = .value(attention == .critical ? "97%" : "86%")
+                content.attention = attention
+                try draw(PanelModel(content: content, processMetric: nil), "attention-\(attention)")
+            }
             for style in ItemStyle.allCases {
                 preferences.itemStyle = style
                 preferences.setVisible(true, .network)
-                let readings = Readings.sample
+                var readings = Readings.sample
+                // Shows both colours in the previews.
+                readings.limits = [.ssd: Limits(warning: 70, critical: 95), .temperature: Limits(warning: 40, critical: 45)]
                 try draw(ModulesSettings(
-                    preferences: preferences, hasBattery: true, text: readings.text, symbol: readings.symbol,
+                    preferences: preferences, hasBattery: true, readings: { readings },
                     crowdedOut: { [.cpu] }, showsPreviews: { _ in }
                 ), "settings-modules-\(style.rawValue)")
                 preferences.reset()
@@ -53,6 +61,7 @@ enum Snapshots {
                 loginItem.refresh()
                 try draw(GeneralSettings(preferences: preferences, loginItem: loginItem), "settings-\(file)")
             }
+            try draw(AlertsSettings(preferences: preferences, hasBattery: true), "settings-alerts")
             try draw(AboutSettings(reset: {}), "settings-about")
         }
     }

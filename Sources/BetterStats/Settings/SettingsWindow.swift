@@ -32,16 +32,17 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     }
 
     private func makeWindow() -> NSWindow {
+        let hasBattery = BatteryMonitor.read() != nil
         let tabs = SettingsTabs()
         tabs.add("General", symbol: "gearshape", GeneralSettings(preferences: preferences, loginItem: loginItem))
         tabs.add("Modules", symbol: "menubar.rectangle", ModulesSettings(
             preferences: preferences,
-            hasBattery: BatteryMonitor.read() != nil,
-            text: { [monitor] in monitor.readings.text(for: $0) },
-            symbol: { [monitor] in monitor.readings.symbol(for: $0) },
+            hasBattery: hasBattery,
+            readings: { [monitor] in monitor.readings },
             crowdedOut: { [menuBar] in menuBar.crowdedOut },
             showsPreviews: { [monitor] in monitor.showsPreviews = $0 }
         ))
+        tabs.add("Alerts", symbol: "bell", AlertsSettings(preferences: preferences, hasBattery: hasBattery))
         tabs.add("About", symbol: "info.circle", AboutSettings(reset: preferences.reset))
 
         let window = NSWindow(contentViewController: tabs)

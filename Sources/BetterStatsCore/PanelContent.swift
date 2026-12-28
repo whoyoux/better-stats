@@ -27,6 +27,8 @@ public struct PanelContent: Equatable, Sendable {
 
     public var title: String
     public var value: ItemText
+    /// Sets the colour of the value.
+    public var attention = Attention.normal
     public let chart: Chart
     public var cores: [CoreGroup] = []
     public var rows: [Row] = []

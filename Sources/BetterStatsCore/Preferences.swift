@@ -6,7 +6,7 @@ import Observation
     /// Changing these names loses what users have saved. They also work for one launch, for example:
     /// `-itemStyle symbol -modules '(cpu, ram)'`
     private enum Key: String, CaseIterable {
-        case itemStyle, modules, refreshSeconds, temperatureUnit
+        case itemStyle, modules, refreshSeconds, temperatureUnit, colors, limits
     }
 
     private enum Default {
@@ -14,6 +14,10 @@ import Observation
         static let modules = Module.shownByDefault
         static let refreshSeconds = 3
         static let temperatureUnit = TemperatureUnit.system
+        static let colors = true
+        static let limits = Dictionary(uniqueKeysWithValues: Module.allCases.compactMap { module in
+            module.defaultLimits.map { (module, $0) }
+        })
     }
 
     public static let refreshChoices = [2, 3, 5, 10]
@@ -32,6 +36,14 @@ import Observation
     public var temperatureUnit: TemperatureUnit {
         didSet { if temperatureUnit != oldValue { save(temperatureUnit.rawValue, as: .temperatureUnit) } }
     }
+    /// Whether values above their limits are orange and red.
+    public var colors: Bool {
+        didSet { if colors != oldValue { save(colors, as: .colors) } }
+    }
+    /// One for each module that has limits.
+    public private(set) var limits: [Module: Limits] {
+        didSet { if limits != oldValue { save(Self.plain(limits), as: .limits) } }
+    }
 
     /// Called after every change.
     @ObservationIgnored public var onChange: () -> Void = {}
@@ -46,6 +58,23 @@ import Observation
         self.modules = modules.isEmpty ? Default.modules : modules
         let seconds = defaults.integer(forKey: Key.refreshSeconds.rawValue)
         refreshSeconds = Self.refreshChoices.contains(seconds) ? seconds : Default.refreshSeconds
+        colors = defaults.object(forKey: Key.colors.rawValue) == nil ? Default.colors : defaults.bool(forKey: Key.colors.rawValue)
+        let saved = defaults.dictionary(forKey: Key.limits.rawValue) as? [String: [Int]] ?? [:]
+        limits = Default.limits.merging(Self.limits(from: saved)) { $1 }
+    }
+
+    private static func plain(_ limits: [Module: Limits]) -> [String: [Int]] {
+        Dictionary(uniqueKeysWithValues: limits.map { ($0.rawValue, [$1.warning, $1.critical]) })
+    }
+
+    private static func limits(from plain: [String: [Int]]) -> [Module: Limits] {
+        var limits: [Module: Limits] = [:]
+        for (name, values) in plain {
+            guard let module = Module(rawValue: name), values.count == 2 else { continue }
+            let new = Limits(warning: values[0], critical: values[1])
+            if module.accepts(new) { limits[module] = new }
+        }
+        return limits
     }
 
     /// False for the last visible module.
@@ -59,11 +88,18 @@ import Observation
         }
     }
 
+    /// Ignores limits that Settings do not offer, such as red before orange.
+    public func setLimits(_ new: Limits, for module: Module) {
+        if module.accepts(new) { limits[module] = new }
+    }
+
     public func reset() {
         itemStyle = Default.itemStyle
         modules = Default.modules
         refreshSeconds = Default.refreshSeconds
         temperatureUnit = Default.temperatureUnit
+        colors = Default.colors
+        limits = Default.limits
         for key in Key.allCases { defaults.removeObject(forKey: key.rawValue) }
     }
 

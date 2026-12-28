@@ -70,8 +70,7 @@ struct GeneralSettings: View {
 struct ModulesSettings: View {
     @Bindable var preferences: Preferences
     let hasBattery: Bool
-    let text: (Module) -> ItemText
-    let symbol: (Module) -> String?
+    let readings: () -> Readings
     /// Modules that are on, but that macOS does not show.
     let crowdedOut: () -> Set<Module>
     /// Called with true while the previews are on screen.
@@ -112,7 +111,7 @@ struct ModulesSettings: View {
                 }
             }
             Spacer()
-            ItemPreview(module: module, text: text(module), symbol: symbol(module), style: preferences.itemStyle)
+            ItemPreview(content: readings().item(for: module, style: preferences.itemStyle), widestText: module.widestText)
                 .opacity(isOn ? 1 : 0.5)
                 .accessibilityHidden(true)
             Toggle(module.title, isOn: Binding { isOn } set: { preferences.setVisible($0, module) })
@@ -130,21 +129,63 @@ struct ModulesSettings: View {
 
 /// The real menu bar item, drawn inside a window.
 private struct ItemPreview: NSViewRepresentable {
-    let module: Module
-    let text: ItemText
-    let symbol: String?
-    let style: ItemStyle
+    let content: ItemContent
+    let widestText: ItemText
 
-    private var content: ItemContent {
-        ItemContent(label: module.label, symbol: symbol ?? module.symbol, text: text, style: style)
-    }
-
-    func makeNSView(context: Context) -> ItemView { ItemView(content: content, widestText: module.widestText) }
+    func makeNSView(context: Context) -> ItemView { ItemView(content: content, widestText: widestText) }
 
     func updateNSView(_ view: ItemView, context: Context) { view.content = content }
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: ItemView, context: Context) -> CGSize? {
         CGSize(width: nsView.fittingWidth, height: 24)
+    }
+}
+
+struct AlertsSettings: View {
+    @Bindable var preferences: Preferences
+    let hasBattery: Bool
+
+    var body: some View {
+        SettingsForm {
+            Section {
+                Toggle("Color values that need attention", isOn: $preferences.colors)
+                ForEach(Module.allCases.filter { $0 != .battery || hasBattery }, id: \.self) { module in
+                    if let limits = preferences.limits[module] { row(module, limits) }
+                }
+                .disabled(!preferences.colors)
+            } footer: {
+                FooterText("RAM follows the memory pressure that macOS reports, because it is normal for RAM to be full.")
+            }
+        }
+    }
+
+    private func row(_ module: Module, _ limits: Limits) -> some View {
+        HStack(spacing: 14) {
+            Text(module.title)
+            Spacer()
+            limit(module, .warning, limits.warning, module.warningChoices(for: limits)) { Limits(warning: $0, critical: limits.critical) }
+            limit(module, .critical, limits.critical, module.criticalChoices(for: limits)) { Limits(warning: limits.warning, critical: $0) }
+        }
+    }
+
+    private func limit(
+        _ module: Module, _ attention: Attention, _ value: Int, _ choices: [Int], change: @escaping (Int) -> Limits
+    ) -> some View {
+        HStack(spacing: 4) {
+            Circle().fill(Color(nsColor: attention.color ?? .labelColor)).frame(width: 8, height: 8).accessibilityHidden(true)
+            Picker("\(module.title), \(attention == .critical ? "red" : "orange")", selection: Binding { value } set: {
+                preferences.setLimits(change($0), for: module)
+            }) {
+                ForEach(choices, id: \.self) { Text(name(of: $0, for: module)).tag($0) }
+            }
+            .labelsHidden()
+            .fixedSize()
+            .frame(width: 72, alignment: .trailing)
+        }
+    }
+
+    private func name(of limit: Int, for module: Module) -> String {
+        module == .temperature ? Format.temperature(Double(limit), in: preferences.temperatureUnit.unit) : "\(limit)%"
     }
 }
 

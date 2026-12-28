@@ -37,6 +37,16 @@ import Observation
         }
     }
 
+    /// When values turn orange and red. Nil keeps everything plain.
+    var limits: [Module: Limits]? {
+        get { readings.limits }
+        set {
+            guard newValue != readings.limits else { return }
+            readings.limits = newValue
+            for module in running { onChange(module) }
+        }
+    }
+
     private static let detailsID = "details"
     private static let processesID = "processes"
     private let scheduler: Scheduler
