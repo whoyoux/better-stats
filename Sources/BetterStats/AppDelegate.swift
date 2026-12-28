@@ -6,11 +6,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let scheduler = Scheduler()
     private lazy var monitor = Monitor(scheduler: scheduler)
     private lazy var menuBar = MenuBar(monitor: monitor)
+    private lazy var settings = SettingsWindow(preferences: preferences, monitor: monitor, menuBar: menuBar)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.mainMenu = Self.makeMainMenu()
         pauseDuringSleep()
         preferences.onChange = { [weak self] in self?.applyPreferences() }
         applyPreferences()
+    }
+
+    /// Opening the app again is the way in when macOS hides all items because the menu bar is full.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        showSettings()
+        return false
+    }
+
+    @objc func showSettings() { settings.show() }
+
+    /// Never on screen, but without it the usual shortcuts do nothing in the Settings window.
+    private static func makeMainMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
+        menu.addItem(withTitle: "Close", action: #selector(NSWindow.performClose), keyEquivalent: "w")
+        menu.addItem(withTitle: "Quit Better Stats", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+        let bar = NSMenu()
+        let item = NSMenuItem()
+        item.submenu = menu
+        bar.addItem(item)
+        return bar
     }
 
     private func applyPreferences() {

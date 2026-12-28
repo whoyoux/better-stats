@@ -3,7 +3,7 @@ import AppKit
 @testable import BetterStatsCore
 import SwiftUI
 
-/// Draws every panel into PNG files with made-up readings, to look at the interface without recording the screen:
+/// Draws every panel and Settings tab into PNG files with made-up readings, to look at the interface without recording the screen:
 /// `swift run BetterStats -snapshot build/snapshots`
 enum Snapshots {
     static func write(to folder: String) throws {
@@ -11,7 +11,7 @@ enum Snapshots {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             func draw(_ model: PanelModel, _ file: String) throws {
-                let view = PanelView(model: model, openActivityMonitor: {}, quit: { _, _ in })
+                let view = PanelView(model: model, openActivityMonitor: {}, openSettings: {}, quit: { _, _ in })
                 try png(of: view, appearance: appearance).write(to: folder.appending(path: "\(file)-\(name).png"))
             }
             for module in Module.allCases {
@@ -29,6 +29,23 @@ enum Snapshots {
                 model.processes = []
                 try draw(model, "no-processes")
             }
+
+            func draw(_ tab: some View, _ file: String) throws {
+                try png(of: tab, appearance: appearance).write(to: folder.appending(path: "\(file)-\(name).png"))
+            }
+            for style in ItemStyle.allCases {
+                let preferences = Preferences(defaults: UserDefaults(suiteName: "BetterStatsSnapshots") ?? .standard)
+                preferences.itemStyle = style
+                preferences.setVisible(true, .network)
+                let readings = Readings.sample
+                try draw(ModulesSettings(
+                    preferences: preferences, hasBattery: true, text: readings.text, symbol: readings.symbol,
+                    crowdedOut: { [.cpu] }, showsPreviews: { _ in }
+                ), "settings-modules-\(style.rawValue)")
+                preferences.reset()
+                try draw(GeneralSettings(preferences: preferences), "settings-general")
+            }
+            try draw(AboutSettings(reset: {}), "settings-about")
         }
     }
 

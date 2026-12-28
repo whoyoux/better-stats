@@ -36,7 +36,7 @@ final class ItemView: NSView {
             var textOnly = oldValue
             textOnly.text = content.text
             if content == textOnly {
-                withoutAnimation(updateText)
+                updateText()
             } else {
                 rebuild()
             }
@@ -50,6 +50,7 @@ final class ItemView: NSView {
     private let bottomLayer = CATextLayer()
     /// The symbol, or both arrows.
     private let imageLayer = CALayer()
+    private let noAnimations = NoAnimations()
 
     init(content: ItemContent, widestText: ItemText) {
         self.content = content
@@ -57,7 +58,10 @@ final class ItemView: NSView {
         super.init(frame: .zero)
         wantsLayer = true
         setAccessibilityElement(false)
-        for sublayer in [topLayer, bottomLayer, imageLayer] { layer?.addSublayer(sublayer) }
+        for sublayer in [topLayer, bottomLayer, imageLayer] {
+            sublayer.delegate = noAnimations
+            layer?.addSublayer(sublayer)
+        }
         rebuild()
     }
 
@@ -80,7 +84,7 @@ final class ItemView: NSView {
 
     override func layout() {
         super.layout()
-        withoutAnimation(layoutLayers)
+        layoutLayers()
     }
 
     override func viewDidChangeEffectiveAppearance() {
@@ -127,34 +131,32 @@ final class ItemView: NSView {
     }
 
     private func rebuild() {
-        withoutAnimation {
-            var color = NSColor.labelColor.cgColor
-            effectiveAppearance.performAsCurrentDrawingAppearance { color = NSColor.labelColor.cgColor }
-            let scale = window?.backingScaleFactor ?? 2
+        var color = NSColor.labelColor.cgColor
+        effectiveAppearance.performAsCurrentDrawingAppearance { color = NSColor.labelColor.cgColor }
+        let scale = window?.backingScaleFactor ?? 2
 
-            for (layer, font) in [(topLayer, arrangement == .label ? Metrics.labelFont : textFont), (bottomLayer, textFont)] {
-                layer.font = font
-                layer.fontSize = font.pointSize
-                layer.foregroundColor = color
-                layer.contentsScale = scale
-                layer.alignmentMode = switch arrangement {
-                case .label: .center
-                case .symbol: .left
-                case .rates: .right
-                }
+        for (layer, font) in [(topLayer, arrangement == .label ? Metrics.labelFont : textFont), (bottomLayer, textFont)] {
+            layer.font = font
+            layer.fontSize = font.pointSize
+            layer.foregroundColor = color
+            layer.contentsScale = scale
+            layer.alignmentMode = switch arrangement {
+            case .label: .center
+            case .symbol: .left
+            case .rates: .right
             }
-            updateText()
-
-            let image = switch arrangement {
-            case .label: NSImage?.none
-            case .symbol: symbolImage(content.symbol, pointSize: 13, color: color)
-            case .rates: arrowsImage(color: color)
-            }
-            imageLayer.contentsScale = scale
-            imageLayer.contentsGravity = .resizeAspect
-            imageLayer.contents = image?.layerContents(forContentsScale: scale)
-            layoutLayers()
         }
+        updateText()
+
+        let image = switch arrangement {
+        case .label: NSImage?.none
+        case .symbol: symbolImage(content.symbol, pointSize: 13, color: color)
+        case .rates: arrowsImage(color: color)
+        }
+        imageLayer.contentsScale = scale
+        imageLayer.contentsGravity = .resizeAspect
+        imageLayer.contents = image?.layerContents(forContentsScale: scale)
+        layoutLayers()
     }
 
     // MARK: - Layout
@@ -232,11 +234,10 @@ final class ItemView: NSView {
             return true
         }
     }
+}
 
-    private func withoutAnimation(_ changes: () -> Void) {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        changes()
-        CATransaction.commit()
-    }
+/// Without this, Core Animation fades from the old digits to the new ones. Turning animations off only while a layer is
+/// changed is not enough, because a text layer draws itself later.
+private final class NoAnimations: NSObject, CALayerDelegate {
+    func action(for layer: CALayer, forKey event: String) -> (any CAAction)? { NSNull() }
 }

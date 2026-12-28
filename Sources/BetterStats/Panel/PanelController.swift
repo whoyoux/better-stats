@@ -56,6 +56,7 @@ final class PanelController {
         let view = PanelView(
             model: model,
             openActivityMonitor: { [weak self] in self?.openActivityMonitor() },
+            openSettings: { [weak self] in self?.openSettings() },
             quit: { identity, method throws(ProcessQuitter.Failure) in
                 try ProcessQuitter.quit(identity, method, quitApp: Self.quitApp)
             }
@@ -99,6 +100,11 @@ final class PanelController {
         case .quit: app.terminate()
         case .forceQuit: app.forceTerminate()
         }
+    }
+
+    private func openSettings() {
+        close()
+        NSApp.sendAction(#selector(AppDelegate.showSettings), to: nil, from: nil)
     }
 
     private func openActivityMonitor() {

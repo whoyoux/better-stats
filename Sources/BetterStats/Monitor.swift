@@ -1,16 +1,19 @@
 import AppKit
 import BetterStatsCore
+import Observation
 
 /// Keeps `readings` up to date for what is on screen, and reads nothing else.
-final class Monitor {
+@Observable final class Monitor {
     private(set) var readings = Readings(temperatureUnit: .celsius)
     /// Called after each reading of a module.
-    var onChange: (Module) -> Void = { _ in }
+    @ObservationIgnored var onChange: (Module) -> Void = { _ in }
 
     /// Modules in the menu bar.
-    var visible: Set<Module> = [] { didSet { update() } }
+    @ObservationIgnored var visible: Set<Module> = [] { didSet { update() } }
+    /// Settings show the value of every module, also of those that are off.
+    @ObservationIgnored var showsPreviews = false { didSet { update() } }
     /// The module whose panel is open.
-    var openPanel: Module? {
+    @ObservationIgnored var openPanel: Module? {
         didSet {
             guard openPanel != oldValue else { return }
             update()
@@ -23,7 +26,7 @@ final class Monitor {
     }
 
     /// How often most modules are read.
-    var refreshInterval = Duration.seconds(3) { didSet { updateTick() } }
+    @ObservationIgnored var refreshInterval = Duration.seconds(3) { didSet { updateTick() } }
 
     var temperatureUnit: UnitTemperature {
         get { readings.temperatureUnit }
@@ -37,8 +40,8 @@ final class Monitor {
     private static let detailsID = "details"
     private static let processesID = "processes"
     private let scheduler: Scheduler
-    private var running: Set<Module> = []
-    private var batteryMonitor: BatteryMonitor?
+    @ObservationIgnored private var running: Set<Module> = []
+    @ObservationIgnored private var batteryMonitor: BatteryMonitor?
 
     init(scheduler: Scheduler) {
         self.scheduler = scheduler
@@ -46,7 +49,8 @@ final class Monitor {
 
     private func update() {
         // These two panels show a temperature, even when the module with all temperatures is hidden.
-        let needed = openPanel == .gpu || openPanel == .ssd ? visible.union([.temperature]) : visible
+        var needed = openPanel == .gpu || openPanel == .ssd ? visible.union([.temperature]) : visible
+        if showsPreviews { needed = Set(Module.allCases) }
         let before = running
         running = needed
         for module in before.subtracting(needed) { stop(module) }

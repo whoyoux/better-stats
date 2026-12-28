@@ -1,12 +1,18 @@
 import AppKit
 import BetterStatsCore
+import Observation
 
 /// Creates the menu bar items and keeps their values up to date.
-final class MenuBar {
+@Observable final class MenuBar {
+    /// Modules that are on, but that macOS hides because the menu bar is full.
+    private(set) var crowdedOut: Set<Module> = []
+
     private let monitor: Monitor
-    var style = ItemStyle.label { didSet { for item in items.values { item.style = style } } }
+    @ObservationIgnored var style = ItemStyle.label { didSet { for item in items.values { item.style = style } } }
     private let panel: PanelController
-    private var items: [Module: StatusItemController] = [:]
+    @ObservationIgnored private var items: [Module: StatusItemController] = [:]
+
+    @ObservationIgnored private var spaceCheck: DispatchWorkItem?
 
     init(monitor: Monitor) {
         self.monitor = monitor
@@ -30,9 +36,24 @@ final class MenuBar {
         }
         // macOS usually puts each new item to the left of the earlier ones, so start from the right.
         for module in Module.allCases.reversed() where modules.contains(module) && items[module] == nil {
-            items[module] = StatusItemController(module: module, style: style) { [panel] in panel.toggle($0) }
+            let item = StatusItemController(module: module, style: style) { [panel] in panel.toggle($0) }
+            item.onVisibilityChange = { [weak self] in self?.checkForSpaceSoon() }
+            items[module] = item
         }
         monitor.visible = modules
+        checkForSpaceSoon()
+    }
+
+    /// Later, because macOS needs a moment to place new items, and moves the others meanwhile.
+    private func checkForSpaceSoon() {
+        spaceCheck?.cancel()
+        let check = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            let hidden = Set(items.filter { $0.value.isHiddenByMacOS }.keys)
+            if crowdedOut != hidden { crowdedOut = hidden }
+        }
+        spaceCheck = check
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: check)
     }
 
     private func refresh(_ module: Module) {
