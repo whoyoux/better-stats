@@ -67,7 +67,7 @@ jumps when a value changes.
   `/Applications/Better Stats.app` before replacing it.
   *Done when* the built app launches with no Dock icon and
   `codesign --verify --strict` passes.
-- [ ] **1.3 CI.** `.github/workflows/build.yml` on pushes to `main` and on pull
+- [x] **1.3 CI.** `.github/workflows/build.yml` on pushes to `main` and on pull
   requests: `swift test`, then `build.sh` with ad-hoc signing. Runner
   `macos-26`, `permissions: contents: read`, actions pinned to commit SHAs, no
   secrets.
