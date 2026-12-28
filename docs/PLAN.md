@@ -150,7 +150,7 @@ certificates at a time.
   ChatGPT, Godot and GitHub Desktop and refused Awake and Docker, which use the
   old authority. The real upload to GitHub is first tried in 2.2.
 - [ ] **2.2 Owner: create the certificate and the API key.** About five steps, all
-  done by the Account Holder:
+  done by the Account Holder. [RELEASING.md](RELEASING.md) has the details:
   1. Run `scripts/setup-signing.sh request`.
   2. On developer.apple.com, Certificates, add a **Developer ID Application**
      certificate, choose **G2 Sub-CA** if asked, upload the request, download the
@@ -182,7 +182,7 @@ certificates at a time.
   the release as a pre-release.
   *Done when* the DMG downloaded from GitHub passes `spctl -a -vv` and
   `stapler validate`, and the app opens normally after a browser download.
-- [ ] **2.5 Renewal note.** `docs/RELEASING.md`: how to release, how to renew the
+- [x] **2.5 Renewal note.** `docs/RELEASING.md`: how to release, how to renew the
   certificate each year, and how to revoke it and the API key after a leak.
   *Done when* the steps match the scripts.
 

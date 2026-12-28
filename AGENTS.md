@@ -101,4 +101,5 @@ Rules that follow:
 
 - Never ask for keys, certificates or passwords in chat, and never print them.
 - Never commit `.p12`, `.p8`, `.cer`, `.key` or `.certSigningRequest` files.
-- Signing secrets live only in the GitHub environment `release`.
+- Signing secrets live only in the GitHub environment `release`. How to release
+  and renew them: [docs/RELEASING.md](docs/RELEASING.md).
