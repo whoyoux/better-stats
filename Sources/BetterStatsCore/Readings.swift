@@ -35,6 +35,20 @@ public struct Readings: Sendable {
         self.temperatureUnit = temperatureUnit
     }
 
+    /// Forgets a module that is no longer read.
+    public mutating func clear(_ module: Module) {
+        switch module {
+        case .cpu: (cpu, cpuHistory) = (nil, History())
+        case .gpu: (gpu, gpuHistory) = (nil, History())
+        case .ram: (ram, ramHistory) = (nil, History())
+        case .ssd: ssd = nil
+        case .network: (network, downloadHistory, uploadHistory) = (nil, History(), History())
+        case .temperature: (temperature, temperatureHistory) = (nil, History())
+        case .power: (power, powerHistory) = (nil, History())
+        case .battery: battery = nil
+        }
+    }
+
     // MARK: - Menu bar
 
     /// The value of a menu bar item, which is also the big number in the panel.

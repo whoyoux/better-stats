@@ -83,6 +83,10 @@ Found by testing, not documented by Apple:
   autosave name, and that beats the preference. When testing the order, use a new
   executable name, or you will see the result of an earlier run.
 - When the menu bar is full, the leftmost items disappear without any notice.
+- A click on the app's own item also reaches a global event monitor, before the
+  item's action. `PanelController` handles that, so a second click closes a panel.
+- `NSStatusBarButton.highlight(true)` draws nothing, so an open panel does not
+  highlight its item.
 - Another app in full screen hides the menu bar. Check `occlusionState` before
   trusting a screenshot or a cost measurement.
 

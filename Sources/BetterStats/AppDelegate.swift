@@ -3,7 +3,7 @@ import BetterStatsCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let scheduler = Scheduler()
-    private lazy var menuBar = MenuBar(scheduler: scheduler, style: itemStyle)
+    private lazy var menuBar = MenuBar(monitor: Monitor(scheduler: scheduler), style: itemStyle)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         pauseDuringSleep()

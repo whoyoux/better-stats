@@ -277,13 +277,18 @@ the 3 s tick.
   *Checked:* `swift run BetterStats -snapshot build/snapshots` writes 16 correct
   files. SSD and battery show a filled bar instead of a chart, because a line that
   never moves in three minutes says nothing.
-- [ ] **4.2 Panel shell.** One panel controller for all modules: opens under the
+- [x] **4.2 Panel shell.** One panel controller for all modules: opens under the
   clicked item, closes on an outside click or Escape, switches when another item
   is clicked, stays on screen at the edge, and releases its views on close.
-  Header, chart, detail rows, footer with Activity Monitor and Settings. A
-  secondary click on any item opens a small menu: Settings, Quit.
+  Header, chart, detail rows, footer with Activity Monitor. A secondary click on
+  any item opens a small menu with Quit. Task 5.2 adds Settings to both.
   *Done when* it works by hand on both menu bar edges and memory stays in budget
   after opening it 20 times.
+
+  *Checked* with real clicks: opening, switching to another item, closing with a
+  second click, with a click in another app and with Escape, and the menu. Memory
+  went from 13.3 MB to 20.7 MB after 40 openings. The screen edges are covered by
+  unit tests, because the items could not be moved there.
 - [ ] **4.3 CPU, GPU, RAM and SSD content.**
   - CPU: user, system, load average, one small bar per core, grouped into
     performance and efficiency cores.
@@ -313,6 +318,7 @@ the 3 s tick.
   place. Changes apply at once, without a restart.
 - [ ] **5.2 Settings window** in four tabs. It opens in front even though the app
   has no Dock icon.
+  - Add a gear to the panel's footer and Settings to the secondary-click menu.
   - **General**: launch at login, refresh every 2, 3, 5 or 10 s, eco mode,
     temperature unit.
   - **Modules**: a list of the eight modules with a switch and a live preview,
@@ -349,7 +355,9 @@ the 3 s tick.
   three options first.
 - [ ] **7.2 Polish.** VoiceOver labels for items and panels, light and dark menu
   bar, two displays, full-screen apps, a notched display if available, Reduce
-  Transparency, Increase Contrast, first launch with no preferences.
+  Transparency, Increase Contrast, first launch with no preferences. A panel
+  opened by VoiceOver instead of a click does not get the keyboard, so Escape does
+  not close it.
 - [ ] **7.3 Long run.** Leave the release build running for a day.
   *Done when* average CPU is in budget and memory has not grown.
 - [ ] **7.4 README.** Screenshots, install steps, requirements, privacy note (no
