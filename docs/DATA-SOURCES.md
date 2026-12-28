@@ -34,8 +34,8 @@ turn the module off. This is fine outside the Mac App Store.
   during a 15 s GPU load. `30.0` is a placeholder for a switched-off block, not a
   temperature.
 - Some `PMU tdev` sensors return about -21 °C. Ignore anything outside 10-120 °C.
-- Creating the client and reading all 57 sensors took 72 ms. Create it once and
-  keep only the needed sensors.
+- Creating the client and reading all 57 sensors took 72 ms. With the client
+  kept open, reading the 18 useful ones costs 0.6 ms of CPU time.
 - Names differ between chip generations. If no known name matches, use the
   average of the `PMU tdie` sensors for the CPU.
 - SMC also has temperature keys, but this M1 has no `Tg` (GPU) keys, so HID is the

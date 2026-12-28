@@ -5,6 +5,7 @@ import BetterStatsCore
 final class MenuBar {
     private let scheduler: Scheduler
     private let style: ItemStyle
+    private let temperatureUnit = UnitTemperature.preferred
     private var items: [Module: StatusItemController] = [:]
 
     init(scheduler: Scheduler, style: ItemStyle) {
@@ -42,6 +43,10 @@ final class MenuBar {
             sample(module, every: .seconds(3), with: NetworkSampler.init) {
                 .rates(down: Format.rate($0?.download), up: Format.rate($0?.upload))
             }
+        case .temperature:
+            sample(module, every: .seconds(6), with: TemperatureSampler.init) { [temperatureUnit] in
+                .value(Format.temperature($0?.cpu?.average, in: temperatureUnit))
+            }
         default:
             break // Not connected yet, shows a dash.
         }
@@ -55,6 +60,17 @@ final class MenuBar {
     ) {
         scheduler.add(module.rawValue, every: interval, makeSampler: makeSampler) { [weak self] reading in
             self?.items[module]?.show(text(reading))
+        }
+    }
+}
+
+private extension UnitTemperature {
+    /// The unit chosen in System Settings, or the usual one for the region.
+    static var preferred: UnitTemperature {
+        switch UserDefaults.standard.string(forKey: "AppleTemperatureUnit") {
+        case "Celsius": .celsius
+        case "Fahrenheit": .fahrenheit
+        default: UnitTemperature(forLocale: .current)
         }
     }
 }

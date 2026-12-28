@@ -233,9 +233,13 @@ the 3 s tick.
   *Checked:* a 40 MB download limited to 5.2 MB/s showed 3-7 MB/s and added up to 44 MB
   with other traffic. Interface changes and counter resets have unit tests. Not
   tried with a real VPN.
-- [ ] **3.6 Temperature**, 6 s. CPU average in the menu bar. °C or °F follows the
+- [x] **3.6 Temperature**, 6 s. CPU average in the menu bar. °C or °F follows the
   system setting. GPU sensors read exactly 30.0 while the GPU is idle on M1:
   treat that as "idle", not as a temperature.
+
+  *Checked:* the CPU rose from 40 to 47 °C and the GPU from idle to 52 °C under load. No
+  system tool shows these values without `sudo`, so there was nothing to compare
+  them with. Only tried on an M1.
 - [ ] **3.7 Power**, 6 s. Whole-system watts.
 - [ ] **3.8 Battery**, updated by system notifications instead of polling. Hidden
   on Macs without a battery.
