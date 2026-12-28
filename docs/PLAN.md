@@ -503,9 +503,26 @@ the build from stage 5 used the same. Run side by side on a quiet Mac, stage 6 n
   and has no code of its own for them.
 - [ ] **7.3 Long run.** Leave the release build running for a day.
   *Done when* average CPU is in budget and memory has not grown.
-- [ ] **7.4 README.** Screenshots, install steps, requirements, privacy note (no
+
+  **Owner:** run `./build.sh --install` and use the Mac as usual for a day. Then
+  `ps -o etime,time -p $(pgrep -x BetterStats)` shows how long the app has run and how
+  much CPU time it took, and `footprint -p BetterStats` shows its memory.
+
+  *Checked so far:* a run with 25 readings a second instead of one every 3 s, all 8
+  modules on. In 90 seconds it took as many readings as in about 2 hours. Memory stayed
+  at 17.1 to 17.2 MB, and `leaks` found none.
+- [x] **7.4 README.** Screenshots, install steps, requirements, privacy note (no
   network requests at all), and measured numbers compared with Stats.
+
+  The pictures are drawn by the app itself with sample values
+  (`BetterStats -snapshot <folder>`), so they show no private data and are easy to redraw.
+  The privacy note was checked in the release build: it links no networking framework
+  and uses no networking functions.
 - [ ] **7.5 Release 1.0.0** after the owner tries the build and agrees.
+
+*Cost after stage 7* (28 Dec 2026, MacBook Air M1, macOS 27.2.1): 0.03% and 14.2 MB
+with 4 modules, 0.10% and 17.3 MB with all 8. The README gives the higher figures from
+stage 6.
 
 ## Not in 1.0
 

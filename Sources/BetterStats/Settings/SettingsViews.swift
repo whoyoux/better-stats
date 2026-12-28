@@ -131,7 +131,7 @@ struct ModulesSettings: View {
 }
 
 /// The real menu bar item, drawn inside a window.
-private struct ItemPreview: NSViewRepresentable {
+struct ItemPreview: NSViewRepresentable {
     let content: ItemContent
     let widestText: ItemText
 
