@@ -4,13 +4,12 @@ import BetterStatsCore
 /// Creates the menu bar items and keeps their values up to date.
 final class MenuBar {
     private let monitor: Monitor
-    private let style: ItemStyle
+    var style = ItemStyle.label { didSet { for item in items.values { item.style = style } } }
     private let panel: PanelController
     private var items: [Module: StatusItemController] = [:]
 
-    init(monitor: Monitor, style: ItemStyle) {
+    init(monitor: Monitor) {
         self.monitor = monitor
-        self.style = style
         panel = PanelController(monitor: monitor)
         monitor.onChange = { [weak self] in self?.refresh($0) }
     }
@@ -18,7 +17,11 @@ final class MenuBar {
     /// Shows exactly these modules. A hidden module has no item and is not sampled.
     func show(_ modules: Set<Module>) {
         var modules = modules
-        if modules.contains(.battery), BatteryMonitor.read() == nil { modules.remove(.battery) }
+        if modules.contains(.battery), BatteryMonitor.read() == nil {
+            modules.remove(.battery)
+            // Preferences may come from another Mac.
+            if modules.isEmpty { modules = Module.shownByDefault }
+        }
 
         for (module, item) in items where !modules.contains(module) {
             if panel.isOpen(for: item) { panel.close() }

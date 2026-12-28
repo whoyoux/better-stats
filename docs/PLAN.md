@@ -349,8 +349,13 @@ from stage 3 and stage 4 used the same amount.
 
 ## Stage 5: Settings
 
-- [ ] **5.1 Preferences.** Typed wrapper over `UserDefaults` with defaults in one
+- [x] **5.1 Preferences.** Typed wrapper over `UserDefaults` with defaults in one
   place. Changes apply at once, without a restart.
+
+  *Checked:* unit tests cover saving, unknown values, the last module and the
+  reset. Most modules follow the refresh interval. Temperature, power and disk
+  space keep their own, rounded to it. An open panel is refreshed at least every
+  3 s.
 - [ ] **5.2 Settings window** in four tabs. It opens in front even though the app
   has no Dock icon.
   - Add a gear to the panel's footer and Settings to the secondary-click menu.

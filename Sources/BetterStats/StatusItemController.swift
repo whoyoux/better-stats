@@ -33,6 +33,15 @@ final class StatusItemController: NSObject {
         }
     }
 
+    var style: ItemStyle {
+        get { view.content.style }
+        set {
+            guard newValue != style else { return }
+            view.content.style = newValue
+            item.length = view.fittingWidth
+        }
+    }
+
     /// - Parameter symbol: replaces the module's usual symbol, for example with the battery level.
     func show(_ text: ItemText, symbol: String? = nil) {
         var content = view.content

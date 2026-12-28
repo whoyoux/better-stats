@@ -2,24 +2,22 @@ import AppKit
 import BetterStatsCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let preferences = Preferences()
     private let scheduler = Scheduler()
-    private lazy var menuBar = MenuBar(monitor: Monitor(scheduler: scheduler), style: itemStyle)
+    private lazy var monitor = Monitor(scheduler: scheduler)
+    private lazy var menuBar = MenuBar(monitor: monitor)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         pauseDuringSleep()
-        menuBar.show(visibleModules)
+        preferences.onChange = { [weak self] in self?.applyPreferences() }
+        applyPreferences()
     }
 
-    // Both can also be set for one launch: -itemStyle symbol -modules '(cpu, ram)'
-
-    private var itemStyle: ItemStyle {
-        UserDefaults.standard.string(forKey: "itemStyle").flatMap(ItemStyle.init) ?? .label
-    }
-
-    private var visibleModules: Set<Module> {
-        let names = UserDefaults.standard.stringArray(forKey: "modules") ?? []
-        let modules = Set(names.compactMap(Module.init))
-        return modules.isEmpty ? Module.shownByDefault : modules
+    private func applyPreferences() {
+        monitor.refreshInterval = .seconds(preferences.refreshSeconds)
+        monitor.temperatureUnit = preferences.temperatureUnit.unit
+        menuBar.style = preferences.itemStyle
+        menuBar.show(preferences.modules)
     }
 
     private func pauseDuringSleep() {
