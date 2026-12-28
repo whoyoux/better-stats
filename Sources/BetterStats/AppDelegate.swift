@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var monitor = Monitor(scheduler: scheduler)
     private lazy var menuBar = MenuBar(monitor: monitor)
     private let notifier = Notifier()
+    private var lastNotificationClick: ContinuousClock.Instant?
     /// Exists only while eco mode is on.
     private var energy: EnergyMonitor?
     private lazy var settings = SettingsWindow(
@@ -18,7 +19,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = Self.makeMainMenu()
         pauseDuringSleep()
         monitor.onAlert = { [notifier] in notifier.send($0, $1) }
-        notifier.onClick = { [weak self] in self?.menuBar.openPanel(of: $0.module ?? .temperature) }
+        notifier.onRefusal = { [monitor] in monitor.forget($0) }
+        notifier.onClick = { [weak self] in
+            self?.lastNotificationClick = .now
+            self?.menuBar.openPanel(of: $0.module ?? .temperature)
+        }
         preferences.onChange = { [weak self] in self?.applyPreferences() }
         applyPreferences()
         loginItem.setUpOnce()
@@ -26,6 +31,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Opening the app again is the way in when macOS hides all items because the menu bar is full.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        // macOS also asks for this right after a click on a notification, which has already opened a panel.
+        if let lastNotificationClick, .now - lastNotificationClick < .seconds(1) { return false }
         showSettings()
         return false
     }

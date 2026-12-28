@@ -439,25 +439,35 @@ from stage 3 and stage 4 used the same amount.
   *Checked* in a copy that believed it was on battery: the CPU was read every 10 s, and
   every 3 s while a panel was open. On mains power it was read every 3 s. macOS reports
   both changes, so nothing is polled. *Not checked:* unplugging a real charger.
-- [ ] **6.3 Notifications**, off by default; permission is requested only when the
+- [x] **6.3 Notifications**, off by default; permission is requested only when the
   first one is turned on in the Alerts tab. CPU at 90% for one minute, SSD 95% full,
   high thermal state, battery at 20%. These levels are fixed and do not depend on the
   colours. Each has a 30-minute cooldown, and one problem is reported only once, so a
   disk that stays full does not notify every half an hour. A click opens the panel of
   the module, if it is in the menu bar.
 
-  **Owner:** the code is ready. In the installed app, turn on "CPU stays at 90% or
-  more for a minute" in Settings, Alerts, and allow notifications. Then load the CPU:
-  `for i in {1..8}; do yes >/dev/null & done; sleep 80; killall yes`. A
-  notification should come after about a minute, and a click on it should open the CPU
-  panel. The box stays empty until that is confirmed, because only the owner can give
-  the permission.
+  To try it, turn on "CPU stays at 90% or more for a minute" in Settings, Alerts, and
+  allow notifications. Then load the CPU:
+  `for i in {1..8}; do yes >/dev/null & done; sleep 100; killall yes`. The
+  notification comes after 60 to 80 seconds.
 
   *Checked:* unit tests cover the minute, the cooldown, sleep, and a problem that
   lasts. In a copy with low levels and a stand-in for sending, hidden modules were
   read only for their alerts, each problem was reported once, and a click opened the
-  right panel. The switches work in the real window. *Not checked:* a real
-  notification.
+  right panel. The switches work in the real window.
+
+  *First try by the owner* (28 Dec 2026): no notification, for two reasons. macOS had
+  stored "no" as the answer to its question. And on battery the CPU is read every 10 s,
+  while the minute was counted from the first high reading, so 80 seconds of load were
+  too short. The minute now starts at the reading before that one, and an alert that
+  the user could not see no longer uses up its 30 minutes.
+  With both fixed and the permission given, macOS showed the banner 66 seconds after
+  the load started, on battery.
+
+  *The owner's first click* opened the CPU panel, but Settings replaced it at once. After
+  a click macOS also asks the app to open again, and that shows Settings. The app now
+  ignores this request for a second after a click. Checked with real notifications:
+  Settings closed, Settings open behind another app, and the app not running.
 - [x] **6.4 Cost check** with everything turned on.
   *Done when* the budgets are met and the results are written below.
 
