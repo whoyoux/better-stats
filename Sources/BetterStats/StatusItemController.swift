@@ -21,7 +21,7 @@ final class StatusItemController: NSObject {
         // Lets macOS remember where the user dragged the item.
         item.autosaveName = Self.savedName(of: module)
         if let button = item.button {
-            button.setAccessibilityLabel(module.title)
+            button.setAccessibilityLabel(spoken(content))
             button.target = self
             button.action = #selector(clicked)
             // Reacts when the button goes down, like the menus next to it.
@@ -36,9 +36,15 @@ final class StatusItemController: NSObject {
     }
 
     func show(_ content: ItemContent) {
+        guard content != view.content else { return }
         let changesWidth = content.style != view.content.style
         view.content = content
+        item.button?.setAccessibilityLabel(spoken(content))
         if changesWidth { item.length = view.fittingWidth }
+    }
+
+    private func spoken(_ content: ItemContent) -> String {
+        content.text.spoken(title: module.title, attention: content.attention)
     }
 
     func remove() {

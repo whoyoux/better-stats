@@ -30,11 +30,14 @@ public enum Module: String, CaseIterable, Sendable {
         }
     }
 
-    /// SF Symbol shown beside the value.
+    /// Not an SF Symbol. The app draws this one.
+    public static let graphicsCardSymbol = "graphicscard"
+
+    /// SF Symbol shown beside the value, or `graphicsCardSymbol`.
     public var symbol: String {
         switch self {
         case .cpu: "cpu"
-        case .gpu: "cube.transparent"
+        case .gpu: Self.graphicsCardSymbol
         case .ram: "memorychip"
         case .ssd: "internaldrive"
         case .network: "arrow.up.arrow.down"

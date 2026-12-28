@@ -14,6 +14,8 @@ final class PanelController {
     /// When a click on the panel's own item closed it. The same click also reaches the item, which must not open the panel
     /// again.
     private var closingClick: TimeInterval?
+    /// The app that was in front before a panel opened without a click. It gets the keyboard back afterwards.
+    private var previousApp: NSRunningApplication?
 
     init(monitor: Monitor) {
         self.monitor = monitor
@@ -24,11 +26,16 @@ final class PanelController {
     /// Opens the panel of an item, or closes it if it is already open.
     func toggle(_ item: StatusItemController) {
         let wasOpen = isOpen(for: item) || isClosingClick(NSApp.currentEvent)
-        close()
-        if !wasOpen { open(item) }
+        let previousApp = previousApp
+        close(returnsKeyboard: wasOpen)
+        if !wasOpen {
+            self.previousApp = previousApp
+            open(item)
+        }
     }
 
-    func close() {
+    /// - Parameter returnsKeyboard: brings back the app that was in front. Wrong when the user has just chosen something else.
+    func close(returnsKeyboard: Bool = false) {
         guard let window else { return }
         self.window = nil
         model = nil
@@ -40,6 +47,8 @@ final class PanelController {
         window.delegate = nil
         window.orderOut(nil)
         window.contentView = nil
+        if returnsKeyboard, NSApp.isActive { previousApp?.activate(from: .current) }
+        previousApp = nil
     }
 
     /// Shows the latest readings.
@@ -62,13 +71,20 @@ final class PanelController {
             }
         )
         let window = PanelWindow(title: item.module.title, view: view) { [weak self] in self?.place(size: $0) }
-        window.onClose = { [weak self] in self?.closeAfterClick() }
+        window.onEscape = { [weak self] in self?.close(returnsKeyboard: true) }
+        window.onLeave = { [weak self] in self?.closeAfterClick() }
         self.window = window
         self.model = model
         self.item = item
         monitor.openPanel = item.module
 
         place(size: window.contentSize)
+        if NSApp.currentEvent?.type != .leftMouseDown, !NSApp.isActive {
+            // Opened with VoiceOver or from a notification. Without a click, macOS gives the keyboard only to an active app,
+            // and Escape would not close the panel.
+            previousApp = NSWorkspace.shared.frontmostApplication
+            NSApp.activate()
+        }
         window.makeKeyAndOrderFront(nil)
         // Clicks in other apps, on the desktop and on other apps' menu bar items.
         outsideClicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
@@ -118,7 +134,9 @@ final class PanelController {
 private final class PanelWindow: NSPanel, NSWindowDelegate {
     private static let cornerRadius: CGFloat = 12
 
-    var onClose: () -> Void = {}
+    var onEscape: () -> Void = {}
+    /// The user turned to another window.
+    var onLeave: () -> Void = {}
     private let hosting: NSView
 
     var contentSize: CGSize { hosting.fittingSize }
@@ -149,10 +167,9 @@ private final class PanelWindow: NSPanel, NSWindowDelegate {
 
     override var canBecomeKey: Bool { true }
 
-    /// The Escape key.
-    override func cancelOperation(_ sender: Any?) { onClose() }
+    override func cancelOperation(_ sender: Any?) { onEscape() }
 
-    func windowDidResignKey(_ notification: Notification) { onClose() }
+    func windowDidResignKey(_ notification: Notification) { onLeave() }
 
     /// Rounded corners, stretched to any size.
     private static var mask: NSImage {

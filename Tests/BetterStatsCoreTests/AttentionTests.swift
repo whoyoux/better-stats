@@ -78,6 +78,20 @@ import Testing
         #expect(readings.attention(for: .cpu) == .normal)
     }
 
+    @Test func voiceOverReadsTheWholeItem() {
+        var readings = Readings(temperatureUnit: .celsius)
+        func spoken(_ module: Module) -> String {
+            readings.text(for: module).spoken(title: module.title, attention: readings.attention(for: module))
+        }
+        #expect(spoken(.cpu) == "CPU, not available")
+        #expect(spoken(.network) == "Network, download not available, upload not available")
+        readings.limits = [.ssd: Limits(warning: 85, critical: 95)]
+        readings.ssd = DiskSpace(free: 140, total: 1000)
+        #expect(spoken(.ssd) == "SSD, 86%, needs attention")
+        readings.ssd = DiskSpace(free: 30, total: 1000)
+        #expect(spoken(.ssd) == "SSD, 97%, critical")
+    }
+
     @Test func newLimitsApplyAtOnce() {
         var readings = Readings(temperatureUnit: .celsius)
         readings.cpu = cpu(60)

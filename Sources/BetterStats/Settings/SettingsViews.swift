@@ -131,7 +131,7 @@ struct ModulesSettings: View {
 }
 
 /// The real menu bar item, drawn inside a window.
-private struct ItemPreview: NSViewRepresentable {
+struct ItemPreview: NSViewRepresentable {
     let content: ItemContent
     let widestText: ItemText
 
@@ -226,11 +226,13 @@ struct AboutSettings: View {
     var body: some View {
         SettingsForm {
             Section {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Better Stats").font(.title2.weight(.semibold))
-                    Text(Self.version).foregroundStyle(.secondary).textSelection(.enabled)
+                HStack(spacing: 12) {
+                    Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 56, height: 56).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Better Stats").font(.title2.weight(.semibold))
+                        Text(Self.version).foregroundStyle(.secondary).textSelection(.enabled)
+                    }
                 }
-                .padding(.vertical, 4)
             }
             Section {
                 link("Source code on GitHub", to: Self.repository)

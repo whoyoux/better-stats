@@ -27,7 +27,7 @@ Default style, small label over the value:
  23%   31%   64%   76%   ↑ 84 KB/s    47°C   9.6W  74%
 ```
 
-Alternative style: SF Symbol and value on one line. Network keeps two lines in
+Alternative style: SF Symbol and value on one line (the GPU has a drawn graphics card). Network keeps two lines in
 both styles.
 
 Panel, about 260 pt wide, system material, no custom colours except the accent:
@@ -477,18 +477,55 @@ the build from stage 5 used the same. Run side by side on a quiet Mac, stage 6 n
 
 ## Stage 7: Version 1.0
 
-- [ ] **7.1 App icon.** Simple and readable at small sizes. Show the owner two or
+- [x] **7.1 App icon.** Simple and readable at small sizes. Show the owner two or
   three options first.
-- [ ] **7.2 Polish.** VoiceOver labels for items and panels, light and dark menu
+
+  The owner chose the chart over level meters and a gauge. The drawing is
+  `assets/icon.svg`, and `scripts/make-icon.swift` turns it into the `.icns` file.
+
+  *Checked:* how macOS itself draws the icon from 16 to 256 points. The first version
+  got a grey tile at 16 and 32, which the script now avoids.
+- [x] **7.2 Polish.** VoiceOver labels for items and panels, light and dark menu
   bar, two displays, full-screen apps, a notched display if available, Reduce
   Transparency, Increase Contrast, first launch with no preferences. A panel
-  opened by VoiceOver instead of a click does not get the keyboard, so Escape does
-  not close it.
+  opened by VoiceOver instead of a click must get the keyboard, so that Escape
+  closes it.
+
+  *Checked:* VoiceOver reads an item as "CPU, 97%, critical" and the top of a panel
+  in the same way. A panel opened without a click closes with Escape, and the app that
+  was in front gets the keyboard back. Real clicks still open, switch and close panels.
+  Light and dark, and a first launch with no preferences: four items in the right
+  order, 15 MB.
+
+  *Not checked*, because this Mac has one display without a notch and its system
+  settings were left alone: a second display, a notch, full-screen apps, Reduce
+  Transparency and Increase Contrast. The app uses system materials and colours there
+  and has no code of its own for them.
 - [ ] **7.3 Long run.** Leave the release build running for a day.
   *Done when* average CPU is in budget and memory has not grown.
-- [ ] **7.4 README.** Screenshots, install steps, requirements, privacy note (no
+
+  **Owner:** run `./build.sh --install` and use the Mac as usual for a day. Then
+  `ps -o etime,time -p $(pgrep -x BetterStats)` shows how long the app has run and how
+  much CPU time it took, and `footprint -p BetterStats` shows its memory.
+
+  *Checked so far:* a run with 25 readings a second instead of one every 3 s, all 8
+  modules on. In 90 seconds it took as many readings as in about 2 hours. Memory stayed
+  at 17.1 to 17.2 MB, and `leaks` found none.
+  When reading the day's figures, remember that moving the mouse over an open panel or
+  Settings takes about 14% of a core for as long as it moves. That is what SwiftUI
+  needs to follow the mouse, and views without any hover code cost the same.
+- [x] **7.4 README.** Screenshots, install steps, requirements, privacy note (no
   network requests at all), and measured numbers compared with Stats.
+
+  The pictures are drawn by the app itself with sample values
+  (`BetterStats -snapshot <folder>`), so they show no private data and are easy to redraw.
+  The privacy note was checked in the release build: it links no networking framework
+  and uses no networking functions.
 - [ ] **7.5 Release 1.0.0** after the owner tries the build and agrees.
+
+*Cost after stage 7* (28 Dec 2026, MacBook Air M1, macOS 27.2.1): 0.03% and 14.2 MB
+with 4 modules, 0.10% and 17.3 MB with all 8. The README gives the higher figures from
+stage 6.
 
 ## Not in 1.0
 

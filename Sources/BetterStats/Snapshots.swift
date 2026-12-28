@@ -17,7 +17,7 @@ enum Snapshots {
             }
             for module in Module.allCases {
                 let model = PanelModel(content: Readings.sample.panel(for: module), processMetric: module.processMetric)
-                model.processes = module.processMetric.map(sampleProcesses)
+                model.processes = module.processMetric.map { sampleProcesses(for: $0) }
                 try draw(model, module.rawValue)
                 guard module == .gpu, let process = model.processes?.first else { continue }
                 model.hoveredProcess = process.id
@@ -70,10 +70,14 @@ enum Snapshots {
             }
             preferences.reset()
             try draw(AboutSettings(reset: {}), "settings-about")
+            try draw(ReadmePicture(), "readme")
         }
     }
 
-    private static func sampleProcesses(for metric: ProcessMetric) -> [ProcessRow] {
+    fileprivate static func sampleProcesses(
+        for metric: ProcessMetric,
+        fourth: String = "/Applications/A Browser.app/Contents/Helpers/A Browser Helper With A Long Name (Renderer)"
+    ) -> [ProcessRow] {
         let values = switch metric {
         case .cpu: ["112%", "41%", "9.6%", "4.0%", "1.2%"]
         case .gpu: ["21%", "8.4%", "0.6%"]
@@ -82,8 +86,7 @@ enum Snapshots {
         }
         let paths = [
             "/System/Applications/Mail.app/Contents/MacOS/Mail", "/System/Library/PrivateFrameworks/SkyLight.framework/WindowServer",
-            "/System/Applications/Music.app/Contents/MacOS/Music",
-            "/Applications/A Browser.app/Contents/Helpers/A Browser Helper With A Long Name (Renderer)", "/usr/libexec/logd",
+            "/System/Applications/Music.app/Contents/MacOS/Music", fourth, "/usr/libexec/logd",
         ]
         var rows = ProcessRows()
         return zip(values, paths).enumerated().map { index, process in
@@ -114,6 +117,48 @@ enum Snapshots {
         hosting.cacheDisplay(in: hosting.bounds, to: bitmap)
         guard let data = bitmap.representation(using: .png, properties: [:]) else { throw CocoaError(.fileWriteUnknown) }
         return data
+    }
+}
+
+/// The picture in README.md. After a change of the interface:
+/// `for i in light dark; do cp build/snapshots/readme-$i.png assets/screenshot-$i.png; done`
+private struct ReadmePicture: View {
+    @Environment(\.colorScheme) private var colorScheme
+    private let readings = Readings.sample
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 10) {
+            HStack(spacing: 18) {
+                ForEach(Module.allCases, id: \.self) {
+                    ItemPreview(content: readings.item(for: $0, style: .label), widestText: $0.widestText)
+                }
+            }
+            .padding(.horizontal, 20)
+            .frame(maxWidth: .infinity, minHeight: 30, alignment: .trailing)
+            .background(.primary.opacity(0.08))
+            HStack(alignment: .top, spacing: 16) {
+                ForEach([Module.cpu, .ram, .network], id: \.self) { panel($0) }
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 28)
+        }
+        .fixedSize()
+        .background(LinearGradient(
+            colors: colorScheme == .dark
+                ? [Color(red: 0.12, green: 0.18, blue: 0.29), Color(red: 0.05, green: 0.27, blue: 0.29)]
+                : [Color(red: 0.8, green: 0.88, blue: 0.95), Color(red: 0.76, green: 0.93, blue: 0.9)],
+            startPoint: .top, endPoint: .bottom
+        ))
+    }
+
+    private func panel(_ module: Module) -> some View {
+        let model = PanelModel(content: readings.panel(for: module), processMetric: module.processMetric)
+        model.processes = module.processMetric.map {
+            Snapshots.sampleProcesses(for: $0, fourth: "/System/Applications/Calendar.app/Contents/MacOS/Calendar")
+        }
+        return PanelView(model: model, openActivityMonitor: {}, openSettings: {}, quit: { _, _ in })
+            .background(Color(nsColor: .windowBackgroundColor), in: .rect(cornerRadius: 12))
+            .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(.primary.opacity(0.12)) }
     }
 }
 

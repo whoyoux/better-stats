@@ -59,6 +59,9 @@ struct PanelView: View {
         }
         // The same height with one large line and with two small ones.
         .frame(height: 32)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(model.content.value.spoken(title: model.content.title, attention: model.content.attention))
+        .accessibilityAddTraits(.isHeader)
     }
 
     /// The arrow has the colour of the line in the chart, so no separate legend is needed.
