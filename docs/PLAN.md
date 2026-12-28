@@ -454,8 +454,7 @@ from stage 3 and stage 4 used the same amount.
   *Checked:* unit tests cover the minute, the cooldown, sleep, and a problem that
   lasts. In a copy with low levels and a stand-in for sending, hidden modules were
   read only for their alerts, each problem was reported once, and a click opened the
-  right panel. The switches work in the real window. *Not checked:* a real
-  notification.
+  right panel. The switches work in the real window.
 
   *First try by the owner* (28 Dec 2026): no notification, for two reasons. macOS had
   stored "no" as the answer to its question. And on battery the CPU is read every 10 s,
