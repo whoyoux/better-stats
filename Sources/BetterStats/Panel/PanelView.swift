@@ -7,6 +7,9 @@ import SwiftUI
     /// Nil until the first list is ready.
     var processes: [ProcessRow]?
     let processMetric: ProcessMetric?
+    /// The process under the pointer.
+    var hoveredProcess: pid_t?
+    var quitStep = QuitStep.list
 
     init(content: PanelContent, processMetric: ProcessMetric?) {
         self.content = content
@@ -20,6 +23,7 @@ struct PanelView: View {
 
     let model: PanelModel
     let openActivityMonitor: () -> Void
+    let quit: (ProcessIdentity, ProcessQuitter.Method) throws(ProcessQuitter.Failure) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -29,7 +33,7 @@ struct PanelView: View {
                 CoresView(groups: model.content.cores, width: Self.width - 2 * Self.padding)
             }
             if !model.content.rows.isEmpty { rows }
-            if let metric = model.processMetric { ProcessListView(metric: metric, processes: model.processes) }
+            if let metric = model.processMetric { ProcessListView(model: model, metric: metric, quit: quit) }
             footer
         }
         .padding(Self.padding)

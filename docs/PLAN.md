@@ -323,11 +323,17 @@ the 3 s tick.
   49 MB/s was first in the SSD list. No child process runs after closing. As in
   Activity Monitor, 100% is one core; the CPU panel says so, because its big number
   is a share of all cores.
-- [ ] **4.6 Quit a process.** A button that appears on hover. Always confirm.
+- [x] **4.6 Quit a process.** A button that appears on hover. Always confirm.
   Offer Quit first and Force Quit second. Only for the user's own processes, and
   check that the process ID still belongs to the same process before signalling.
   *Done when* it quits a test app, refuses a system process, and a reused
   process ID is covered by a test.
+
+  *Checked* in the running app: a test app was asked to quit and could refuse, and
+  Force Quit ended it anyway. `WindowServer` offers no button. Neither do parts of
+  macOS that run as the user, such as `loginwindow`, which would log the user out.
+  The question replaces the list inside the panel, because a separate window would
+  close the panel.
 
 ## Stage 5: Settings
 

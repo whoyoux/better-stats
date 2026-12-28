@@ -35,6 +35,8 @@ public struct ProcessUse: Equatable, Sendable, Identifiable {
     public let path: String
     /// Finished text, for example "12%" or "1.2 GB".
     public let value: String
+    /// Nil when the user may not quit the process.
+    public let quittable: ProcessIdentity?
 
     /// The app the program belongs to. Helpers inside an app count as that app.
     public var appPath: String? {
@@ -83,7 +85,9 @@ public struct ProcessSampler: Sampler {
         let sorted = values.filter { $0.value >= minimum }.sorted { ($0.value, $1.pid) > ($1.value, $0.pid) }
         var list: [ProcessUse] = []
         for (pid, value) in sorted where list.count < Self.count {
-            if let path = Self.path(of: pid) { list.append(ProcessUse(id: pid, path: path, value: format(value))) }
+            guard let path = Self.path(of: pid) else { continue }
+            let quittable = ProcessQuitter.identity(ofQuittable: pid, path: path)
+            list.append(ProcessUse(id: pid, path: path, value: format(value), quittable: quittable))
         }
         return list
     }

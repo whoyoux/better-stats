@@ -57,13 +57,22 @@ struct ProcessRows {
     }
 }
 
-/// The processes that use the most, below the details of a panel.
+/// Quitting a process always takes two steps.
+enum QuitStep: Equatable {
+    case list
+    case confirm(ProcessRow)
+    case failed(ProcessRow)
+}
+
+/// The processes that use the most, below the details of a panel. A question about quitting one takes the place of the
+/// list, because a separate window would close the panel.
 struct ProcessListView: View {
     static let iconSize: CGFloat = 16
     private static let spacing: CGFloat = 5
 
+    @Bindable var model: PanelModel
     let metric: ProcessMetric
-    let processes: [ProcessRow]?
+    let quit: (ProcessIdentity, ProcessQuitter.Method) throws(ProcessQuitter.Failure) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
@@ -72,29 +81,96 @@ struct ProcessListView: View {
                 Spacer()
                 if let note = metric.note { Text(note).font(.caption).foregroundStyle(.secondary) }
             }
-            VStack(spacing: Self.spacing) {
-                ForEach(processes ?? []) { row($0) }
+            Group {
+                switch model.quitStep {
+                case .list: list
+                case .confirm(let row): confirmation(row)
+                case .failed(let row): failure(row)
+                }
             }
-            .frame(maxWidth: .infinity, minHeight: Self.listHeight, alignment: .top)
-            .overlay {
-                if processes?.isEmpty == true { Text("Nothing right now").font(.callout).foregroundStyle(.secondary) }
-            }
+            // Always room for five, so the panel does not change its height while someone is reading it.
+            .frame(maxWidth: .infinity, minHeight: 5 * Self.iconSize + 4 * Self.spacing, alignment: .topLeading)
         }
     }
 
-    /// Always room for five, so the panel does not change its height while someone is reading it.
-    private static var listHeight: CGFloat { 5 * iconSize + 4 * spacing }
+    // MARK: - List
+
+    private var list: some View {
+        VStack(spacing: Self.spacing) {
+            ForEach(model.processes ?? []) { row($0) }
+            if model.processes?.isEmpty == true {
+                Text("Nothing right now").font(.callout).foregroundStyle(.secondary).padding(.top, 30)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
 
     private func row(_ row: ProcessRow) -> some View {
-        HStack(spacing: 6) {
+        let canQuit = row.process.quittable != nil
+        return HStack(spacing: 6) {
             Image(nsImage: row.icon).accessibilityHidden(true)
             Text(row.name).truncationMode(.middle)
             Spacer()
             Text(row.process.value).monospacedDigit().layoutPriority(1)
+            if canQuit, model.hoveredProcess == row.id {
+                Button("Quit \(row.name)", systemImage: "xmark.circle.fill") { model.quitStep = .confirm(row) }
+                    .buttonStyle(.plain)
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(.secondary)
+                    .help("Quit \(row.name)…")
+            }
         }
         .font(.callout)
         .lineLimit(1)
         .frame(height: Self.iconSize)
+        .contentShape(.rect)
+        .onHover { isInside in
+            if isInside { model.hoveredProcess = row.id } else if model.hoveredProcess == row.id { model.hoveredProcess = nil }
+        }
         .accessibilityElement(children: .combine)
+        .accessibilityActions {
+            if canQuit { Button("Quit") { model.quitStep = .confirm(row) } }
+        }
+    }
+
+    // MARK: - Quitting
+
+    private func confirmation(_ row: ProcessRow) -> some View {
+        question(row, title: "Quit “\(row.name)”?", text: "Force Quit ends it at once, and unsaved changes are lost.") {
+            Button("Cancel") { model.quitStep = .list }.keyboardShortcut(.cancelAction)
+            Spacer()
+            Button("Force Quit") { end(row, .forceQuit) }
+            Button("Quit") { end(row, .quit) }.buttonStyle(.borderedProminent)
+        }
+    }
+
+    private func failure(_ row: ProcessRow) -> some View {
+        question(row, title: "“\(row.name)” is still running", text: "macOS did not allow Better Stats to quit it.") {
+            Spacer()
+            Button("OK") { model.quitStep = .list }.keyboardShortcut(.cancelAction)
+        }
+    }
+
+    private func question(_ row: ProcessRow, title: String, text: String, @ViewBuilder buttons: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Image(nsImage: row.icon).accessibilityHidden(true)
+                Text(title).font(.callout.weight(.medium)).lineLimit(1).truncationMode(.middle)
+            }
+            Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            HStack(spacing: 6, content: buttons)
+        }
+    }
+
+    private func end(_ row: ProcessRow, _ method: ProcessQuitter.Method) {
+        guard let identity = row.process.quittable else { return }
+        do {
+            try quit(identity, method)
+            model.quitStep = .list
+        } catch {
+            // A process that has already ended needs no message.
+            model.quitStep = error == .ended ? .list : .failed(row)
+        }
     }
 }

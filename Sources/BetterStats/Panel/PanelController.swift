@@ -53,7 +53,13 @@ final class PanelController {
 
     private func open(_ item: StatusItemController) {
         let model = PanelModel(content: monitor.readings.panel(for: item.module), processMetric: item.module.processMetric)
-        let view = PanelView(model: model, openActivityMonitor: { [weak self] in self?.openActivityMonitor() })
+        let view = PanelView(
+            model: model,
+            openActivityMonitor: { [weak self] in self?.openActivityMonitor() },
+            quit: { identity, method throws(ProcessQuitter.Failure) in
+                try ProcessQuitter.quit(identity, method, quitApp: Self.quitApp)
+            }
+        )
         let window = PanelWindow(title: item.module.title, view: view) { [weak self] in self?.place(size: $0) }
         window.onClose = { [weak self] in self?.closeAfterClick() }
         self.window = window
@@ -84,6 +90,15 @@ final class PanelController {
         defer { closingClick = nil }
         guard let closingClick, event?.type == .leftMouseDown else { return false }
         return ProcessInfo.processInfo.systemUptime - closingClick < 0.3
+    }
+
+    /// Asks an app to quit, as the Dock does. Helpers inside apps do not understand that request, so they get a signal.
+    private static func quitApp(pid: pid_t, method: ProcessQuitter.Method) -> Bool {
+        guard let app = NSRunningApplication(processIdentifier: pid), app.activationPolicy != .prohibited else { return false }
+        return switch method {
+        case .quit: app.terminate()
+        case .forceQuit: app.forceTerminate()
+        }
     }
 
     private func openActivityMonitor() {

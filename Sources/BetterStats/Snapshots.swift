@@ -10,11 +10,24 @@ enum Snapshots {
         let folder = URL(filePath: folder, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+            func draw(_ model: PanelModel, _ file: String) throws {
+                let view = PanelView(model: model, openActivityMonitor: {}, quit: { _, _ in })
+                try png(of: view, appearance: appearance).write(to: folder.appending(path: "\(file)-\(name).png"))
+            }
             for module in Module.allCases {
                 let model = PanelModel(content: Readings.sample.panel(for: module), processMetric: module.processMetric)
                 model.processes = module.processMetric.map(sampleProcesses)
-                let view = PanelView(model: model, openActivityMonitor: {})
-                try png(of: view, appearance: appearance).write(to: folder.appending(path: "\(module.rawValue)-\(name).png"))
+                try draw(model, module.rawValue)
+                guard module == .gpu, let process = model.processes?.first else { continue }
+                model.hoveredProcess = process.id
+                try draw(model, "quit-1-hover")
+                model.quitStep = .confirm(process)
+                try draw(model, "quit-2-confirm")
+                model.quitStep = .failed(process)
+                try draw(model, "quit-3-failed")
+                model.quitStep = .list
+                model.processes = []
+                try draw(model, "no-processes")
             }
         }
     }
@@ -33,7 +46,9 @@ enum Snapshots {
         ]
         var rows = ProcessRows()
         return zip(values, paths).enumerated().map { index, process in
-            rows.row(for: ProcessUse(id: pid_t(900_000 + index), path: process.1, value: process.0))
+            let id = pid_t(900_000 + index)
+            let quittable = ProcessIdentity(pid: id, userID: 501, startTime: 0)
+            return rows.row(for: ProcessUse(id: id, path: process.1, value: process.0, quittable: quittable))
         }
     }
 
