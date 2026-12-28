@@ -10,7 +10,7 @@ swiftc -O scripts/probe-sources.swift -o /tmp/probe-sources && /tmp/probe-source
 
 | Reading | Source | Notes |
 | --- | --- | --- |
-| CPU | `host_processor_info(PROCESSOR_CPU_LOAD_INFO)` | Tick deltas per core. Free the returned array with `vm_deallocate`. Core groups: `hw.perflevel0` and `hw.perflevel1`. |
+| CPU | `host_processor_info(PROCESSOR_CPU_LOAD_INFO)` | Tick deltas per core. Free the returned array with `vm_deallocate`. Core groups: names and sizes from `hw.perflevel0` and `hw.perflevel1`, the kind of each core from `cluster-type` of the children of `IODeviceTree:/cpus`. |
 | RAM | `host_statistics64(HOST_VM_INFO64)` | App = internal - purgeable pages; plus wired; plus compressor. |
 | Memory pressure | `sysctl kern.memorystatus_vm_pressure_level` | 1 normal, 2 warning, 4 critical. |
 | Swap | `sysctl vm.swapusage` | |

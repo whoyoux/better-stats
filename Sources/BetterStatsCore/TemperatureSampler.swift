@@ -11,8 +11,12 @@ public struct TemperatureReading: Equatable, Sendable {
     public let gpu: Group?
     public let ssd: Group?
     public let battery: Group?
+    /// The GPU has sensors, but it is switched off, so they show nothing.
+    let isGPUOff: Bool
+    /// How much macOS slows the Mac down to cool it.
+    public let thermalState: ProcessInfo.ThermalState
 
-    init(_ values: [(kind: TemperatureSensorKind, value: Double)]) {
+    init(_ values: [(kind: TemperatureSensorKind, value: Double)], thermalState: ProcessInfo.ThermalState = .nominal) {
         func group(_ kind: TemperatureSensorKind) -> Group? {
             let valid = values.filter { $0.kind == kind && kind.isValid($0.value) }.map(\.value)
             guard let highest = valid.max() else { return nil }
@@ -23,11 +27,16 @@ public struct TemperatureReading: Equatable, Sendable {
         gpu = group(.gpu)
         ssd = group(.ssd)
         battery = group(.battery)
+        isGPUOff = gpu == nil && values.contains { $0.kind == .gpu && $0.value == TemperatureSensorKind.switchedOff }
+        self.thermalState = thermalState
     }
 }
 
 enum TemperatureSensorKind: Sendable {
     case cpu, gpu, ssd, battery, die
+
+    /// What sensors inside the chip report while their part of it is switched off.
+    static let switchedOff = 30.0
 
     /// Nil for sensors the app has no use for. Names are listed in docs/DATA-SOURCES.md.
     init?(sensorName name: String) {
@@ -40,8 +49,7 @@ enum TemperatureSensorKind: Sendable {
     }
 
     func isValid(_ value: Double) -> Bool {
-        // Sensors inside the chip report exactly 30 while their part of it is switched off.
-        if (self == .cpu || self == .gpu) && value == 30 { return false }
+        if (self == .cpu || self == .gpu) && value == Self.switchedOff { return false }
         return (10...120).contains(value)
     }
 }
@@ -53,7 +61,7 @@ public struct TemperatureSampler: Sampler {
 
     public func sample() -> TemperatureReading? {
         guard let sensors else { return nil }
-        return TemperatureReading(sensors.read())
+        return TemperatureReading(sensors.read(), thermalState: ProcessInfo.processInfo.thermalState)
     }
 
     public func reset() {}

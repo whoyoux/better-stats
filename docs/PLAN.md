@@ -289,18 +289,28 @@ the 3 s tick.
   second click, with a click in another app and with Escape, and the menu. Memory
   went from 13.3 MB to 20.7 MB after 40 openings. The screen edges are covered by
   unit tests, because the items could not be moved there.
-- [ ] **4.3 CPU, GPU, RAM and SSD content.**
+- [x] **4.3 CPU, GPU, RAM and SSD content.**
   - CPU: user, system, load average, one small bar per core, grouped into
     performance and efficiency cores.
   - GPU: utilization, GPU memory in use, temperature.
   - RAM: app, wired, compressed, swap, and memory pressure as a word.
   - SSD: free of total, read speed, write speed, SSD temperature if available.
-- [ ] **4.4 Network, Temperature, Power and Battery content.**
+
+  *Checked* in the running app: memory, swap and disk space match `vm_stat`,
+  `sysctl` and `df`, load average matches `uptime`. The kernel names the kinds of
+  cores. If they cannot be matched to single cores on a new chip, all cores are
+  shown together. Only tried on an M1.
+- [x] **4.4 Network, Temperature, Power and Battery content.**
   - Network: speeds, interface name, local IP address, totals since launch. No
     public IP address, since that would need an outside service.
   - Temperature: CPU average and hottest, GPU, SSD, battery, thermal state.
   - Power: now, average and peak since launch, adapter power.
   - Battery: charge, time left, health, cycles, charging power.
+
+  *Checked* in the running app: the address matches `ipconfig`, battery health and
+  cycles match `system_profiler`. The Mac was plugged in and full, so charging and
+  draining are covered by unit tests only. "Since launch" leaves out traffic while
+  the Mac slept.
 - [ ] **4.5 Top processes.** Top 5 in the CPU, GPU, RAM and SSD panels, refreshed
   every 3 s only while that panel is open, with app icons. SSD can list only the
   user's own processes; say so in the panel.

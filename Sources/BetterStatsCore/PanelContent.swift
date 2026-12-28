@@ -25,8 +25,8 @@ public struct PanelContent: Equatable, Sendable {
         public let loads: [Double]
     }
 
-    public let title: String
-    public let value: ItemText
+    public var title: String
+    public var value: ItemText
     public let chart: Chart
     public var cores: [CoreGroup] = []
     public var rows: [Row] = []

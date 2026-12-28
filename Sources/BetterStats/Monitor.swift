@@ -10,8 +10,17 @@ final class Monitor {
     /// Modules in the menu bar.
     var visible: Set<Module> = [] { didSet { update() } }
     /// The module whose panel is open.
-    var openPanel: Module? { didSet { update() } }
+    var openPanel: Module? {
+        didSet {
+            guard openPanel != oldValue else { return }
+            update()
+            scheduler.remove(Self.detailsID)
+            readings.clearDetails()
+            if let openPanel { startDetails(of: openPanel) }
+        }
+    }
 
+    private static let detailsID = "details"
     private let scheduler: Scheduler
     private var running: Set<Module> = []
     private var batteryMonitor: BatteryMonitor?
@@ -21,7 +30,8 @@ final class Monitor {
     }
 
     private func update() {
-        let needed = visible
+        // These two panels show a temperature, even when the module with all temperatures is hidden.
+        let needed = openPanel == .gpu || openPanel == .ssd ? visible.union([.temperature]) : visible
         for module in running.subtracting(needed) { stop(module) }
         for module in needed.subtracting(running) { start(module) }
         running = needed
@@ -40,6 +50,18 @@ final class Monitor {
         }
     }
 
+    /// Reads what only the panel of this module shows.
+    private func startDetails(of module: Module) {
+        let id = Self.detailsID
+        switch module {
+        case .cpu: read(module, id: id, every: .seconds(3), with: CPUDetailsSampler.init, into: \.cpuDetails)
+        case .ssd: read(module, id: id, every: .seconds(3), with: DiskActivitySampler.init, into: \.diskActivity)
+        case .network: read(module, id: id, every: .seconds(3), with: NetworkDetailsSampler.init, into: \.networkDetails)
+        case .battery: read(module, id: id, every: .seconds(3), with: BatteryDetailsSampler.init, into: \.batteryDetails)
+        case .gpu, .ram, .temperature, .power: break
+        }
+    }
+
     private func stop(_ module: Module) {
         if module == .battery { batteryMonitor = nil } else { scheduler.remove(module.rawValue) }
         // The past must not reappear in the chart when the module is shown again.
@@ -48,11 +70,12 @@ final class Monitor {
 
     private func read<S: Sampler>(
         _ module: Module,
+        id: String? = nil,
         every interval: Duration,
         with makeSampler: @escaping @Sendable () -> S,
         into path: WritableKeyPath<Readings, S.Reading?> & Sendable
     ) {
-        scheduler.add(module.rawValue, every: interval, makeSampler: makeSampler) { [weak self] in
+        scheduler.add(id ?? module.rawValue, every: interval, makeSampler: makeSampler) { [weak self] in
             self?.store($0, of: module, into: path)
         }
     }

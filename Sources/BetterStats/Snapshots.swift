@@ -63,7 +63,8 @@ private extension Readings {
                 total: 17_179_869_184, swapUsed: 1_300_000_000, pressure: .normal
             )
             readings.network = NetworkActivity(
-                interface: "en0", download: pow(wave(index, 0.25), 3) * 9_000_000, upload: pow(wave(index, 0.4), 3) * 1_600_000
+                interface: "en0", download: pow(wave(index, 0.25), 3) * 9_000_000, upload: pow(wave(index, 0.4), 3) * 1_600_000,
+                totalDownload: 1_240_000_000, totalUpload: 84_000_000
             )
             readings.temperature = TemperatureReading([
                 (.cpu, 44 + wave(index, 0.1) * 12), (.cpu, 50 + wave(index, 0.1) * 14), (.gpu, 43.4), (.ssd, 36.2), (.battery, 31.1),
@@ -75,6 +76,12 @@ private extension Readings {
             "Type": "InternalBattery", "Current Capacity": 74, "Max Capacity": 100, "Is Charging": false,
             "Power Source State": "Battery Power", "Time to Empty": 412,
         ])
+        readings.cpuDetails = CPUDetails(loadAverages: [2.1, 1.92, 1.75], clusters: [
+            CoreCluster(name: "Performance", cores: [4, 5, 6, 7]), CoreCluster(name: "Efficiency", cores: [0, 1, 2, 3]),
+        ])
+        readings.diskActivity = DiskActivity(read: 1_240_000, written: 84_000)
+        readings.networkDetails = NetworkDetails(connection: "Wi-Fi", address: "192.168.1.24")
+        readings.batteryDetails = BatteryDetails(health: "94%", cycles: 119, power: -8.24)
         return readings
     }
 }

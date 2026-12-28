@@ -20,8 +20,23 @@ public struct Readings: Sendable {
     public var temperature: TemperatureReading? {
         didSet { if let average = temperature?.cpu?.average { temperatureHistory.append(average) } }
     }
-    public var power: PowerReading? { didSet { if let power { powerHistory.append(power.system) } } }
+    public var power: PowerReading? {
+        didSet {
+            guard let power else { return }
+            powerHistory.append(power.system)
+            powerSum += power.system
+            powerCount += 1
+            powerPeak = max(powerPeak, power.system)
+        }
+    }
     public var battery: BatteryReading?
+
+    // Only read while the panel that shows them is open.
+
+    public var cpuDetails: CPUDetails?
+    public var diskActivity: DiskActivity?
+    public var networkDetails: NetworkDetails?
+    public var batteryDetails: BatteryDetails?
 
     private var cpuHistory = History()
     private var gpuHistory = History()
@@ -30,6 +45,9 @@ public struct Readings: Sendable {
     private var uploadHistory = History()
     private var temperatureHistory = History()
     private var powerHistory = History()
+    private var powerSum = 0.0
+    private var powerCount = 0
+    private var powerPeak = 0.0
 
     public init(temperatureUnit: UnitTemperature) {
         self.temperatureUnit = temperatureUnit
@@ -44,9 +62,14 @@ public struct Readings: Sendable {
         case .ssd: ssd = nil
         case .network: (network, downloadHistory, uploadHistory) = (nil, History(), History())
         case .temperature: (temperature, temperatureHistory) = (nil, History())
-        case .power: (power, powerHistory) = (nil, History())
+        case .power: (power, powerHistory, powerSum, powerCount, powerPeak) = (nil, History(), 0, 0, 0)
         case .battery: battery = nil
         }
+    }
+
+    /// Forgets what is only read while a panel is open.
+    public mutating func clearDetails() {
+        (cpuDetails, diskActivity, networkDetails, batteryDetails) = (nil, nil, nil, nil)
     }
 
     // MARK: - Menu bar
@@ -73,7 +96,105 @@ public struct Readings: Sendable {
     // MARK: - Panels
 
     public func panel(for module: Module) -> PanelContent {
-        PanelContent(title: module.title, value: text(for: module), chart: chart(for: module))
+        var content = PanelContent(title: module.title, value: text(for: module), chart: chart(for: module), rows: rows(for: module))
+        switch module {
+        case .cpu: content.cores = cores
+        case .temperature: content.title = "CPU Temperature"
+        case .power: content.value = .value(Format.watts(power?.system, spaced: true))
+        default: break
+        }
+        return content
+    }
+
+    private func rows(for module: Module) -> [PanelContent.Row] {
+        switch module {
+        case .cpu:
+            let load = cpuDetails?.loadAverages.map { String(format: "%.2f", $0) }.joined(separator: "  ")
+            return [
+                .init("User", Format.percent(cpu?.user)),
+                .init("System", Format.percent(cpu?.system)),
+                .init("Load average", load ?? Format.missing),
+            ]
+        case .gpu:
+            return [
+                .init("Memory", Format.memory(gpu?.memory)),
+                .init("Temperature", temperature?.isGPUOff == true ? "Idle" : degrees(temperature?.gpu?.average)),
+            ]
+        case .ram:
+            return [
+                .init("Used", part(ram?.used, of: ram?.total, Format.memory)),
+                .init("App", Format.memory(ram?.app)),
+                .init("Wired", Format.memory(ram?.wired)),
+                .init("Compressed", Format.memory(ram?.compressed)),
+                .init("Swap", Format.memory(ram?.swapUsed)),
+                .init("Pressure", ram?.pressure?.name ?? Format.missing),
+            ]
+        case .ssd:
+            return [
+                .init("Free", part(ssd?.free, of: ssd?.total, Format.storage)),
+                .init("Read", Format.rate(diskActivity?.read)),
+                .init("Write", Format.rate(diskActivity?.written)),
+            ] + optional("Temperature", temperature?.ssd.map { degrees($0.average) })
+        case .network:
+            let total = network.map { "↓ \(Format.storage($0.totalDownload))  ↑ \(Format.storage($0.totalUpload))" }
+            return [
+                .init("Connection", networkDetails?.connection ?? Format.missing),
+                .init("IP address", networkDetails?.address ?? Format.missing),
+                .init("Since launch", total ?? Format.missing),
+            ]
+        case .temperature:
+            return [
+                .init("Hottest point", degrees(temperature?.cpu?.highest)),
+                .init("GPU", temperature?.isGPUOff == true ? "Idle" : degrees(temperature?.gpu?.average)),
+            ]
+                + optional("SSD", temperature?.ssd.map { degrees($0.average) })
+                + optional("Battery", temperature?.battery.map { degrees($0.average) })
+                + [.init("Thermal state", temperature?.thermalState.name ?? Format.missing)]
+        case .power:
+            return [
+                .init("Average since launch", Format.watts(powerCount > 0 ? powerSum / Double(powerCount) : nil, spaced: true)),
+                .init("Highest since launch", Format.watts(powerCount > 0 ? powerPeak : nil, spaced: true)),
+            ] + optional("From the adapter", power?.adapter.map { Format.watts($0, spaced: true) })
+        case .battery:
+            return [batteryState] + batteryPower + [
+                .init("Health", batteryDetails?.health ?? Format.missing),
+                .init("Cycles", batteryDetails?.cycles.map(String.init) ?? Format.missing),
+            ]
+        }
+    }
+
+    /// Performance cores first. All cores together when their kinds are not known.
+    private var cores: [PanelContent.CoreGroup] {
+        guard let loads = cpu?.cores, let clusters = cpuDetails?.clusters else { return [] }
+        guard !clusters.isEmpty, clusters.flatMap(\.cores).allSatisfy(loads.indices.contains) else {
+            return [.init(name: "Cores", loads: loads)]
+        }
+        return clusters.map { cluster in .init(name: cluster.name, loads: cluster.cores.map { loads[$0] }) }
+    }
+
+    private var batteryState: PanelContent.Row {
+        guard let battery else { return .init("Time left", Format.missing) }
+        let time = battery.minutesLeft.map(Format.duration)
+        if battery.isCharging { return .init("Until full", time ?? "Calculating…") }
+        return battery.isPluggedIn ? .init("State", "Plugged in") : .init("Time left", time ?? "Calculating…")
+    }
+
+    /// Nothing while the battery is neither charging nor in use.
+    private var batteryPower: [PanelContent.Row] {
+        guard let power = batteryDetails?.power, abs(power) >= 0.05 else { return [] }
+        return [.init(power > 0 ? "Charging at" : "Draining at", Format.watts(abs(power), spaced: true))]
+    }
+
+    private func degrees(_ celsius: Double?) -> String { Format.temperature(celsius, in: temperatureUnit) }
+
+    private func part(_ value: UInt64?, of total: UInt64?, _ format: (UInt64?) -> String) -> String {
+        guard let value, let total else { return Format.missing }
+        return "\(format(value)) of \(format(total))"
+    }
+
+    /// For a part that not every Mac has.
+    private func optional(_ label: String, _ value: String?) -> [PanelContent.Row] {
+        value.map { [.init(label, $0)] } ?? []
     }
 
     private func chart(for module: Module) -> PanelContent.Chart {
@@ -92,5 +213,27 @@ public struct Readings: Sendable {
     /// For values without a natural maximum. The minimum scale keeps tiny changes from looking like peaks.
     private static func growing(_ lines: [[Double]], atLeast minimum: Double) -> PanelContent.Chart {
         .lines(lines, scale: max(minimum, (lines.joined().max() ?? 0) * 1.1))
+    }
+}
+
+private extension MemoryUsage.Pressure {
+    var name: String {
+        switch self {
+        case .normal: "Normal"
+        case .warning: "High"
+        case .critical: "Critical"
+        }
+    }
+}
+
+private extension ProcessInfo.ThermalState {
+    var name: String {
+        switch self {
+        case .nominal: "Normal"
+        case .fair: "Fair"
+        case .serious: "Serious"
+        case .critical: "Critical"
+        @unknown default: Format.missing
+        }
     }
 }
