@@ -35,7 +35,7 @@ MIT licence (as in `whoyoux/awake`), 3 s refresh.
 
 Every change is judged against these budgets, checked with `scripts/measure.sh`
 (task 1.5) on a release build. They were lowered after stage 3, which measured
-about half of each:
+0.03% and 13 MB for 4 modules, 0.10% and 16 MB for all 8:
 
 | Situation | CPU, average of one core | Memory (`footprint`) |
 | --- | --- | --- |
