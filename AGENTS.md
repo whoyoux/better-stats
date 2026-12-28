@@ -17,7 +17,7 @@ Do not reopen these without asking the owner.
 | --- | --- |
 | Menu bar | One separate item per module. Order is changed with ⌘-drag. Each can be hidden. |
 | Item style | Default: small label over the value. Alternative in Settings: SF Symbol + value on one line. |
-| Modules | CPU, GPU, RAM, SSD, Network, Temperature, Power, Battery. All can be turned off. |
+| Modules | CPU, GPU, RAM, SSD, Network, Temperature, Power, Battery. The first launch shows only CPU, GPU, RAM and SSD. All can be turned on and off. |
 | Panel | Big number, chart, 3-4 details, top 5 processes where they make sense. |
 | Extras | Colour above a threshold, eco mode on battery, threshold notifications (off by default), quitting a process from the panel (always confirmed). |
 | Launch at login | On by default, can be turned off in Settings. |

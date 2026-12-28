@@ -209,8 +209,9 @@ the 3 s tick.
   does with the order is described in AGENTS.md.
 
   **Space:** all eight need about 400 pt. On the owner's 13-inch MacBook Air, with
-  Stats still running, macOS hid the two leftmost items, CPU and GPU. Task 5.2
-  makes this visible to the user.
+  Stats still running, macOS hid the two leftmost items, CPU and GPU. The owner
+  therefore chose to show only CPU, GPU, RAM and SSD at the first launch. Task 5.2
+  makes hidden items visible to the user.
 - [x] **3.2 RAM**, 3 s. Used = app + wired + compressed. Compare with Activity
   Monitor.
 

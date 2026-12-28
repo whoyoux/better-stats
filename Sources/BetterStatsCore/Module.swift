@@ -2,6 +2,9 @@
 public enum Module: String, CaseIterable, Sendable {
     case cpu, gpu, ram, ssd, network, temperature, power, battery
 
+    /// Shown at the first launch. All eight do not fit in the menu bar of a small MacBook.
+    public static let shownByDefault: Set<Module> = [.cpu, .gpu, .ram, .ssd]
+
     /// Full name, for menus, Settings and VoiceOver.
     public var title: String {
         switch self {
