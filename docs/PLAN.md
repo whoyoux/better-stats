@@ -1,0 +1,271 @@
+# Better Stats: plan
+
+Tasks are in order. Take the first unchecked one. Decisions, budgets and working
+rules are in [AGENTS.md](../AGENTS.md); hardware readings are in
+[DATA-SOURCES.md](DATA-SOURCES.md).
+
+| Stage | Result |
+| --- | --- |
+| 1. Skeleton | CPU shows in the menu bar, CI is green, cost is measured |
+| 2. Signed release | A tag produces a notarized DMG on GitHub |
+| 3. All modules | All eight readings show in the menu bar |
+| 4. Panels | Clicking a reading opens its panel |
+| 5. Settings | Modules, style, refresh and launch at login can be changed |
+| 6. Extras | Colours, eco mode, notifications |
+| 7. Version 1.0 | Icon, accessibility, README, release |
+
+Stage 2 comes early on purpose: signing is the part most likely to go wrong, and
+it is easiest to fix while the app is tiny. It needs the owner once (task 2.2).
+Stage 3 does not depend on it, so carry on if that task is waiting.
+
+## What it looks like
+
+Default style, small label over the value:
+
+```
+ CPU   GPU   RAM   SSD    ↓ 1.2 MB/s   CPU    PWR   BAT
+ 23%   31%   64%   76%    ↑ 84 KB/s    47°    9.6W  74%
+```
+
+Alternative style: SF Symbol and value on one line. Network keeps two lines in
+both styles.
+
+Panel, about 260 pt wide, system material, no custom colours except the accent:
+
+```
+┌──────────────────────────┐
+│ CPU                  23% │   title and big number
+│ ▁▂▂▅▇▅▃▂▂▁▁▂▃▂▂▁         │   last 60 samples
+│                          │
+│ User                15%  │   3-4 details
+│ System               8%  │
+│ Load        2.1 1.9 1.7  │
+│                          │
+│ Top processes            │   only CPU, GPU, RAM, SSD
+│ Xcode               41%  │
+│ Safari              12%  │
+│ ──────────────────────── │
+│ Activity Monitor   ⚙     │
+└──────────────────────────┘
+```
+
+Digits are monospaced and each item has a fixed width, so the menu bar never
+jumps when a value changes.
+
+---
+
+## Stage 1: Skeleton
+
+- [ ] **1.1 Package.** `Package.swift` (tools version 6.3, macOS 15) with targets
+  `BetterStats` (executable), `BetterStatsCore` (library, no UI imports) and
+  `BetterStatsCoreTests` (Swift Testing). Add the MIT `LICENSE`.
+  *Done when* `swift build` and `swift test` pass.
+- [ ] **1.2 App bundle.** `build.sh`, modelled on the one in `whoyoux/Snapped`:
+  arm64 only, `LSUIElement`, `LSMinimumSystemVersion` 15.0, version from the
+  `VERSION` variable or the latest tag, `SIGN_IDENTITY` or ad-hoc signing,
+  `--install` copies to `/Applications` and launches. Look at an existing
+  `/Applications/Better Stats.app` before replacing it.
+  *Done when* the built app launches with no Dock icon and
+  `codesign --verify --strict` passes.
+- [ ] **1.3 CI.** `.github/workflows/build.yml` on pushes to `main` and on pull
+  requests: `swift test`, then `build.sh` with ad-hoc signing. Runner
+  `macos-26`, `permissions: contents: read`, actions pinned to commit SHAs, no
+  secrets.
+  *Done when* the run is green on GitHub.
+- [ ] **1.4 Sampling core and the CPU item.**
+  - `Sampler` protocol, one per module, returning a `Sendable` value.
+  - `History`: fixed-size ring buffer of 60 values.
+  - `Scheduler`: one `DispatchSourceTimer` with 20% leeway and a 3 s base tick.
+    Each module has an interval that is a multiple of the tick. Sampling runs
+    off the main thread. Pauses on system sleep and display sleep, resumes on
+    wake, and drops the first delta after a pause.
+  - `CPUSampler`: usage from tick deltas, total and per core.
+  - `StatusItemController`: one `NSStatusItem` with `autosaveName`, both styles,
+    template drawing so it follows the menu bar colour, redraw only when the
+    displayed text changes.
+
+  *Done when* unit tests cover the delta maths, counter wrap-around, the ring
+  buffer and the scheduler intervals, and the value stays close to Activity
+  Monitor both idle and under load.
+- [ ] **1.5 Cost check.** `scripts/measure.sh`: launches the release build,
+  waits for it to settle, samples CPU time for 30 s and prints average CPU and
+  `footprint` against the budgets in AGENTS.md. Finishes in under a minute.
+  Try to lower the cost of one redraw (about 5 ms in the prototype), for example
+  with cached layers, and keep the cheapest approach.
+  *Done when* the script runs and the result is written below this task.
+
+## Stage 2: Signed release from GitHub
+
+The current Developer ID certificate on the owner's Mac was issued by Apple's old
+authority and stops working for signing on **1 February 2027**. The new one must
+come from **G2**. Apple issues G2 certificates for **one year**, so renewal is
+part of this stage. An account can hold five Developer ID Application
+certificates at a time.
+([Apple: replacing certificates](https://developer.apple.com/help/account/certificates/replace-developer-id-certificates/),
+[creating certificates](https://developer.apple.com/help/account/certificates/create-developer-id-certificates/))
+
+- [ ] **2.1 Setup script.** `scripts/setup-signing.sh`, run by the owner in their
+  own terminal, in two steps:
+  1. `request` creates a new private key and a signing request in a private
+     temporary folder outside the repo and prints where to upload the request.
+  2. `upload <certificate.cer> <AuthKey.p8>` asks for the key ID and issuer ID,
+     checks that the certificate matches the key and was issued by G2, builds a
+     `.p12` with a random password including the G2 intermediate, creates the
+     GitHub environment `release` limited to `v*` tags, sends the secrets with
+     `gh secret set --env release` through standard input, and removes its own
+     temporary files.
+
+  It never prints a secret and never touches the login keychain.
+  Secrets: `MACOS_CERTIFICATE`, `MACOS_CERTIFICATE_PWD`, `NOTARY_KEY`,
+  `NOTARY_KEY_ID`, `NOTARY_ISSUER_ID`.
+  *Done when* a dry run with a self-signed test certificate works end to end
+  without contacting GitHub.
+- [ ] **2.2 Owner: create the certificate and the API key.** About five steps, all
+  done by the Account Holder:
+  1. Run `scripts/setup-signing.sh request`.
+  2. On developer.apple.com, Certificates, add a **Developer ID Application**
+     certificate, choose **G2 Sub-CA** if asked, upload the request, download the
+     `.cer`.
+  3. In App Store Connect, Users and Access, Integrations, **Team Keys**, request
+     access if needed and generate a key named `better-stats-notary` with the
+     Developer role. It must be a team key: individual keys cannot notarize.
+     Download the `.p8`; Apple allows that only once.
+  4. Run `scripts/setup-signing.sh upload` with both files.
+  5. Store the `.p8` in a password manager or delete it.
+
+  *Done when* `gh secret list --env release` shows the five names.
+- [ ] **2.3 Release workflow.** `.github/workflows/release.yml` on `v*` tags,
+  environment `release`, `contents: write` only for this job. Steps: tests,
+  temporary keychain with a random password, fail early if the certificate
+  expires within 14 days, build and sign with hardened runtime and timestamp,
+  notarize with the API key, staple, make a DMG with an Applications shortcut,
+  sign, notarize and staple the DMG, publish a GitHub release with the DMG, a ZIP
+  and SHA-256 sums, and always delete the keychain and key files.
+  `scripts/release.sh` holds the logic so it can also be run locally.
+  *Done when* the workflow file passes `actionlint` or an equivalent check and
+  the script has been run locally up to notarization.
+- [ ] **2.4 First signed build.** After the owner agrees, tag `v0.1.0` and mark
+  the release as a pre-release.
+  *Done when* the DMG downloaded from GitHub passes `spctl -a -vv` and
+  `stapler validate`, and the app opens normally after a browser download.
+- [ ] **2.5 Renewal note.** `docs/RELEASING.md`: how to release, how to renew the
+  certificate each year, and how to revoke it and the API key after a leak.
+  *Done when* the steps match the scripts.
+
+## Stage 3: All modules
+
+Each task adds one sampler with tests for its maths and one menu bar item. *Done
+when*, for every task: the value agrees with the named system tool, a missing
+source shows `–`, and the item appears and disappears cleanly. Intervals assume
+the 3 s tick.
+
+- [ ] **3.1 Module registry.** One list that defines each module: id, title,
+  symbol, interval, formatter, default order. Items are created so that the
+  first-launch order is CPU, GPU, RAM, SSD, Network, Temperature, Power, Battery
+  from left to right.
+- [ ] **3.2 RAM**, 3 s. Used = app + wired + compressed. Compare with Activity
+  Monitor.
+- [ ] **3.3 GPU**, 3 s. Device utilization. Compare with Activity Monitor's GPU
+  History window.
+- [ ] **3.4 SSD**, space every 60 s, read and write speed every 3 s only while the
+  panel is open. Menu bar shows the used percentage. Compare with Disk Utility
+  and Activity Monitor.
+- [ ] **3.5 Network**, 3 s. Download and upload of the primary interface, handling
+  interface changes, counter resets and VPN. Compare with Activity Monitor
+  during a download.
+- [ ] **3.6 Temperature**, 6 s. CPU average in the menu bar. °C or °F follows the
+  system setting. GPU sensors read exactly 30.0 while the GPU is idle on M1:
+  treat that as "idle", not as a temperature.
+- [ ] **3.7 Power**, 6 s. Whole-system watts.
+- [ ] **3.8 Battery**, updated by system notifications instead of polling. Hidden
+  on Macs without a battery.
+- [ ] **3.9 Cost check.** Run `scripts/measure.sh` with 4 and with 8 modules.
+  *Done when* both budgets are met. If not, reduce redraws before going on.
+
+## Stage 4: Panels
+
+- [ ] **4.1 Snapshot mode.** A debug-only `--snapshot <folder>` flag that renders
+  every panel and Settings tab to PNG with fixed sample data, in light and dark.
+  This lets an agent look at the interface without screen recording permission.
+  *Done when* the PNG files are correct. Look at them after every task below.
+- [ ] **4.2 Panel shell.** One panel controller for all modules: opens under the
+  clicked item, closes on an outside click or Escape, switches when another item
+  is clicked, stays on screen at the edge, and releases its views on close.
+  Header, chart, detail rows, footer with Activity Monitor and Settings. A
+  secondary click on any item opens a small menu: Settings, Quit.
+  *Done when* it works by hand on both menu bar edges and memory stays in budget
+  after opening it 20 times.
+- [ ] **4.3 CPU, GPU, RAM and SSD content.**
+  - CPU: user, system, load average, one small bar per core, grouped into
+    performance and efficiency cores.
+  - GPU: utilization, GPU memory in use, temperature.
+  - RAM: app, wired, compressed, swap, and memory pressure as a word.
+  - SSD: free of total, read speed, write speed, SSD temperature if available.
+- [ ] **4.4 Network, Temperature, Power and Battery content.**
+  - Network: speeds, interface name, local IP address, totals since launch. No
+    public IP address, since that would need an outside service.
+  - Temperature: CPU average and hottest, GPU, SSD, battery, thermal state.
+  - Power: now, average and peak since launch, adapter power.
+  - Battery: charge, time left, health, cycles, charging power.
+- [ ] **4.5 Top processes.** Top 5 in the CPU, GPU, RAM and SSD panels, refreshed
+  every 3 s only while that panel is open, with app icons. SSD can list only the
+  user's own processes; say so in the panel.
+  *Done when* the order matches Activity Monitor under load and no `ps` runs
+  after the panel closes.
+- [ ] **4.6 Quit a process.** A button that appears on hover. Always confirm.
+  Offer Quit first and Force Quit second. Only for the user's own processes, and
+  check that the process ID still belongs to the same process before signalling.
+  *Done when* it quits a test app, refuses a system process, and a reused
+  process ID is covered by a test.
+
+## Stage 5: Settings
+
+- [ ] **5.1 Preferences.** Typed wrapper over `UserDefaults` with defaults in one
+  place. Changes apply at once, without a restart.
+- [ ] **5.2 Settings window** in four tabs. It opens in front even though the app
+  has no Dock icon.
+  - **General**: launch at login, refresh every 2, 3, 5 or 10 s, eco mode,
+    temperature unit.
+  - **Modules**: a list of the eight modules with a switch and a live preview,
+    the item style, and a note that ⌘-drag changes the order. The last visible
+    module cannot be turned off, so the app never becomes unreachable.
+  - **Alerts**: thresholds for colours and notifications.
+  - **About**: version, GitHub link, Releases link, reset to defaults.
+- [ ] **5.3 Launch at login** with `SMAppService.mainApp`. Turned on once at the
+  first launch from `/Applications`, never for development builds. The switch
+  shows the real system state, which the user can also change in System Settings.
+  *Done when* the app starts by itself after logging out and in. Ask the owner to
+  confirm this one.
+
+## Stage 6: Extras
+
+- [ ] **6.1 Colour above a threshold.** Orange at the first level, red at the
+  second, plain otherwise. It must rise above a level for two samples and fall 5
+  points below it to change back, so it does not flicker. Defaults: CPU and GPU
+  80/95%, SSD 85/95%, battery 20/10%, temperature 85/95 °C. RAM uses the
+  system's memory pressure, not a percentage, because macOS fills RAM on purpose.
+- [ ] **6.2 Eco mode.** On battery or in Low Power Mode, the tick becomes 10 s.
+  On by default. An open panel still refreshes every 3 s.
+- [ ] **6.3 Notifications**, off by default; permission is requested only when the
+  first one is turned on. CPU above 90% for one minute, SSD nearly full, high
+  thermal state, low battery. Each has a 30-minute cooldown.
+- [ ] **6.4 Cost check** with everything turned on.
+  *Done when* the budgets are met and the results are written below.
+
+## Stage 7: Version 1.0
+
+- [ ] **7.1 App icon.** Simple and readable at small sizes. Show the owner two or
+  three options first.
+- [ ] **7.2 Polish.** VoiceOver labels for items and panels, light and dark menu
+  bar, two displays, full-screen apps, a notched display if available, Reduce
+  Transparency, Increase Contrast, first launch with no preferences.
+- [ ] **7.3 Long run.** Leave the release build running for a day.
+  *Done when* average CPU is in budget and memory has not grown.
+- [ ] **7.4 README.** Screenshots, install steps, requirements, privacy note (no
+  network requests at all), and measured numbers compared with Stats.
+- [ ] **7.5 Release 1.0.0** after the owner tries the build and agrees.
+
+## Not in 1.0
+
+Automatic updates, Intel Macs, translations, fan control, widgets, long-term
+history, public IP address, Bluetooth devices, one combined menu bar item.
