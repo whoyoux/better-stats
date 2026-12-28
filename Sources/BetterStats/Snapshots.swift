@@ -1,6 +1,7 @@
 #if DEBUG
 import AppKit
 @testable import BetterStatsCore
+import ServiceManagement
 import SwiftUI
 
 /// Draws every panel and Settings tab into PNG files with made-up readings, to look at the interface without recording the screen:
@@ -33,8 +34,8 @@ enum Snapshots {
             func draw(_ tab: some View, _ file: String) throws {
                 try png(of: tab, appearance: appearance).write(to: folder.appending(path: "\(file)-\(name).png"))
             }
+            let preferences = Preferences(defaults: UserDefaults(suiteName: "BetterStatsSnapshots") ?? .standard)
             for style in ItemStyle.allCases {
-                let preferences = Preferences(defaults: UserDefaults(suiteName: "BetterStatsSnapshots") ?? .standard)
                 preferences.itemStyle = style
                 preferences.setVisible(true, .network)
                 let readings = Readings.sample
@@ -43,7 +44,14 @@ enum Snapshots {
                     crowdedOut: { [.cpu] }, showsPreviews: { _ in }
                 ), "settings-modules-\(style.rawValue)")
                 preferences.reset()
-                try draw(GeneralSettings(preferences: preferences), "settings-general")
+            }
+            let states: [(String, SMAppService.Status, Bool)] = [
+                ("general", .enabled, true), ("general-not-allowed", .requiresApproval, true), ("general-not-installed", .notFound, false),
+            ]
+            for (file, status, isInstalled) in states {
+                let loginItem = LoginItem(service: SampleLoginService(status: status), isInstalled: isInstalled)
+                loginItem.refresh()
+                try draw(GeneralSettings(preferences: preferences, loginItem: loginItem), "settings-\(file)")
             }
             try draw(AboutSettings(reset: {}), "settings-about")
         }
@@ -91,6 +99,12 @@ enum Snapshots {
         guard let data = bitmap.representation(using: .png, properties: [:]) else { throw CocoaError(.fileWriteUnknown) }
         return data
     }
+}
+
+private struct SampleLoginService: LoginService {
+    let status: SMAppService.Status
+    func register() {}
+    func unregister() {}
 }
 
 private extension Readings {

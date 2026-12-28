@@ -5,17 +5,20 @@ import SwiftUI
 /// Opens the Settings window. The window and its views exist only while it is open.
 final class SettingsWindow: NSObject, NSWindowDelegate {
     private let preferences: Preferences
+    private let loginItem: LoginItem
     private let monitor: Monitor
     private let menuBar: MenuBar
     private var window: NSWindow?
 
-    init(preferences: Preferences, monitor: Monitor, menuBar: MenuBar) {
+    init(preferences: Preferences, loginItem: LoginItem, monitor: Monitor, menuBar: MenuBar) {
         self.preferences = preferences
+        self.loginItem = loginItem
         self.monitor = monitor
         self.menuBar = menuBar
     }
 
     func show() {
+        loginItem.refresh()
         let window = window ?? makeWindow()
         self.window = window
         // The app has no Dock icon, so without this the window could open behind the others.
@@ -30,7 +33,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
     private func makeWindow() -> NSWindow {
         let tabs = SettingsTabs()
-        tabs.add("General", symbol: "gearshape", GeneralSettings(preferences: preferences))
+        tabs.add("General", symbol: "gearshape", GeneralSettings(preferences: preferences, loginItem: loginItem))
         tabs.add("Modules", symbol: "menubar.rectangle", ModulesSettings(
             preferences: preferences,
             hasBattery: BatteryMonitor.read() != nil,

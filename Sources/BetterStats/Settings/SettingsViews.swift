@@ -1,5 +1,6 @@
 import AppKit
 import BetterStatsCore
+import ServiceManagement
 import SwiftUI
 
 /// The common look of all tabs.
@@ -27,9 +28,19 @@ private struct FooterText: View {
 
 struct GeneralSettings: View {
     @Bindable var preferences: Preferences
+    let loginItem: LoginItem
 
     var body: some View {
         SettingsForm {
+            Section {
+                Toggle("Launch at login", isOn: Binding { loginItem.state == .on } set: { loginItem.setOn($0) })
+                    .disabled(loginItem.state == .notInstalled || loginItem.state == .notAllowed)
+                if loginItem.state == .notAllowed {
+                    Button("Open Login Items in System Settings…") { SMAppService.openSystemSettingsLoginItems() }
+                }
+            } footer: {
+                if let loginHint { FooterText(loginHint) }
+            }
             Section {
                 Picker("Refresh every", selection: $preferences.refreshSeconds) {
                     ForEach(Preferences.refreshChoices, id: \.self) { Text("\($0) seconds").tag($0) }
@@ -42,6 +53,16 @@ struct GeneralSettings: View {
             } footer: {
                 FooterText("A longer interval uses less energy.")
             }
+        }
+        // The user may come back from System Settings.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in loginItem.refresh() }
+    }
+
+    private var loginHint: String? {
+        switch loginItem.state {
+        case .notInstalled: "Move Better Stats to the Applications folder to launch it at login."
+        case .notAllowed: "Turned off in System Settings. Allow Better Stats there to launch it at login."
+        case .off, .on: loginItem.problem.map { "macOS refused the change: \($0)" }
         }
     }
 }
@@ -152,6 +173,8 @@ struct AboutSettings: View {
                 Button("Reset to Defaults…") { asksToReset = true }
                     .confirmationDialog("Reset all settings to their defaults?", isPresented: $asksToReset) {
                         Button("Reset", role: .destructive, action: reset)
+                    } message: {
+                        Text("Launch at login and the order of the items stay as they are.")
                     }
             }
         }

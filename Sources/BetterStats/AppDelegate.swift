@@ -3,16 +3,20 @@ import BetterStatsCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let preferences = Preferences()
+    private let loginItem = LoginItem()
     private let scheduler = Scheduler()
     private lazy var monitor = Monitor(scheduler: scheduler)
     private lazy var menuBar = MenuBar(monitor: monitor)
-    private lazy var settings = SettingsWindow(preferences: preferences, monitor: monitor, menuBar: menuBar)
+    private lazy var settings = SettingsWindow(
+        preferences: preferences, loginItem: loginItem, monitor: monitor, menuBar: menuBar
+    )
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = Self.makeMainMenu()
         pauseDuringSleep()
         preferences.onChange = { [weak self] in self?.applyPreferences() }
         applyPreferences()
+        loginItem.setUpOnce()
     }
 
     /// Opening the app again is the way in when macOS hides all items because the menu bar is full.

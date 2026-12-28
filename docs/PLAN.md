@@ -376,7 +376,8 @@ from stage 3 and stage 4 used the same amount.
   opened again, changes apply at once and are saved, new items appear in the
   right place, the last module stays on, reset works, ⌘W closes the window. With a full
   menu bar the hidden modules are marked, and the mark goes away when space returns.
-  Snapshots cover all tabs. *Not checked by hand:* Settings in the secondary-click menu.
+  Snapshots cover all tabs. The secondary-click menu opens Settings too, checked with
+  a real click.
 
   **Memory:** the first opening adds memory that macOS does not take back, but further
   openings add nothing. A plain layout instead of the system's grouped form would save
@@ -390,10 +391,29 @@ from stage 3 and stage 4 used the same amount.
   | All Settings tabs opened | 39.2 MB |
   | Settings closed | 34.7 to 37.5 MB |
 - [ ] **5.3 Launch at login** with `SMAppService.mainApp`. Turned on once at the
-  first launch from `/Applications`, never for development builds. The switch
-  shows the real system state, which the user can also change in System Settings.
+  first launch from `/Applications` or `~/Applications`, never for development builds.
+  The switch shows the real system state, which the user can also change in System
+  Settings.
   *Done when* the app starts by itself after logging out and in. Ask the owner to
   confirm this one.
+
+  **Owner:** the code is ready. Run `./build.sh --install` or install a release, then
+  log out and in. The box stays empty until that is confirmed, because registering a
+  login item changes the owner's Mac.
+
+  *Checked:* unit tests with a stand-in for macOS cover the first launch, a later
+  launch, a build outside Applications, changes made in System Settings and a refusal.
+  In the real app, a build outside Applications registers nothing and says why the
+  switch is off, and with the stand-in the switch follows every state. macOS 27 reports an app that was never registered as `.notFound`, not
+  `.notRegistered`. *Not checked:* a real registration.
+
+*Cost after stage 5*, on the same Mac. All budgets are met:
+
+| Situation | CPU, one core | Memory |
+| --- | --- | --- |
+| 4 modules, no panel opened yet | 0.07% | 14.5 MB |
+| 8 modules, no panel opened yet | 0.17% | 17.4 MB |
+| 4 modules, closed again after 40 openings | 0.05% | 25.3 MB |
 
 ## Stage 6: Extras
 
