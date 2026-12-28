@@ -7,7 +7,7 @@ import BetterStatsCore
 /// makes AppKit lay out and capture the whole button again. See the measurements in docs/PLAN.md, task 1.5.
 final class ItemView: NSView {
     private enum Metrics {
-        static let labelFont = NSFont.systemFont(ofSize: 8, weight: .semibold)
+        static let labelFont = NSFont.systemFont(ofSize: 7, weight: .semibold)
         static let valueFont = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium)
         static let largeValueFont = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .regular)
         static let rateFont = NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .medium)
@@ -22,11 +22,11 @@ final class ItemView: NSView {
     }
 
     private enum Arrangement {
-        /// The label above the value, both centred.
+        /// The label above the value, both starting at the left edge.
         case label
         /// The symbol to the left of the value.
         case symbol
-        /// Two right-aligned lines, with an arrow to the left of each.
+        /// Two lines, with an arrow to the left of each.
         case rates
     }
 
@@ -144,11 +144,7 @@ final class ItemView: NSView {
             layer.fontSize = font.pointSize
             layer.foregroundColor = layer === bottomLayer ? valueColor : color
             layer.contentsScale = scale
-            layer.alignmentMode = switch arrangement {
-            case .label: .center
-            case .symbol: .left
-            case .rates: .right
-            }
+            layer.alignmentMode = .left
         }
         updateText()
 
