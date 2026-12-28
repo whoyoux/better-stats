@@ -16,8 +16,8 @@ swiftc -O scripts/probe-sources.swift -o /tmp/probe-sources && /tmp/probe-source
 | Swap | `sysctl vm.swapusage` | |
 | GPU | `IOAccelerator`, `PerformanceStatistics` | `Device Utilization %`, `In use system memory`. |
 | Disk space | `statfs("/System/Volumes/Data")` | 0.03 ms. `volumeAvailableCapacityForImportantUsage` counts purgeable space as Finder does but took 44 ms, so read it rarely and off the main thread. |
-| Disk speed | `IOBlockStorageDriver`, `Statistics` | Byte counters. Returns several drivers, including one that is not the internal SSD, so pick the right one. |
-| Network | `sysctl NET_RT_IFLIST2`, `if_msghdr2` | 64-bit counters. The probe sums all Ethernet-type interfaces, which can count traffic twice. The app must use only the primary interface from `SCDynamicStore`. |
+| Disk speed | `IOBlockStorageDriver`, `Statistics` | Byte counters. Disk images and external drives have drivers too. The internal one inherits `Protocol Characteristics` with `Physical Interconnect Location` = `Internal`. |
+| Network | `sysctl NET_RT_IFLIST2`, `if_msghdr2` | 64-bit counters. The app uses only the primary interface from `SCDynamicStore`. Adding up all of them would count VPN traffic twice. |
 | Temperature | `IOHIDEventSystemClient`, private symbols | See below. |
 | System power | SMC key `PSTR` | Watts, `flt `. Adapter power is `PDTR`. |
 | Battery | `AppleSmartBattery`, `IOPSNotificationCreateRunLoopSource` | See below. |
@@ -34,8 +34,8 @@ turn the module off. This is fine outside the Mac App Store.
   during a 15 s GPU load. `30.0` is a placeholder for a switched-off block, not a
   temperature.
 - Some `PMU tdev` sensors return about -21 °C. Ignore anything outside 10-120 °C.
-- Creating the client and reading all 57 sensors took 72 ms. Create it once and
-  keep only the needed sensors.
+- Creating the client and reading all 57 sensors took 72 ms. With the client
+  kept open, reading the 18 useful ones costs 0.6 ms of CPU time.
 - Names differ between chip generations. If no known name matches, use the
   average of the `PMU tdie` sensors for the CPU.
 - SMC also has temperature keys, but this M1 has no `Tg` (GPU) keys, so HID is the

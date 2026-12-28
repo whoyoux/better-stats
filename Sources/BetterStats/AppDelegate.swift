@@ -3,21 +3,23 @@ import BetterStatsCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let scheduler = Scheduler()
-    private var cpuItem: StatusItemController?
+    private lazy var menuBar = MenuBar(scheduler: scheduler, style: itemStyle)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         pauseDuringSleep()
-
-        let item = StatusItemController(id: "cpu", label: "CPU", symbol: "cpu", widestValue: "100%", style: itemStyle)
-        cpuItem = item
-        scheduler.add("cpu", every: .seconds(3), makeSampler: { CPUSampler() }, update: { [weak item] usage in
-            item?.show(Format.percent(usage?.total))
-        })
+        menuBar.show(visibleModules)
     }
 
-    /// Can also be set for one launch with `-itemStyle symbol`.
+    // Both can also be set for one launch: -itemStyle symbol -modules '(cpu, ram)'
+
     private var itemStyle: ItemStyle {
         UserDefaults.standard.string(forKey: "itemStyle").flatMap(ItemStyle.init) ?? .label
+    }
+
+    private var visibleModules: Set<Module> {
+        let names = UserDefaults.standard.stringArray(forKey: "modules") ?? []
+        let modules = Set(names.compactMap(Module.init))
+        return modules.isEmpty ? Set(Module.allCases) : modules
     }
 
     private func pauseDuringSleep() {

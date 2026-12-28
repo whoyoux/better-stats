@@ -34,12 +34,13 @@ MIT licence (as in `whoyoux/awake`), 3 s refresh.
 ## Being light is the main feature
 
 Every change is judged against these budgets, checked with `scripts/measure.sh`
-(task 1.5) on a release build:
+(task 1.5) on a release build. They were lowered after stage 3, which measured
+0.03% and 13 MB for 4 modules, 0.10% and 16 MB for all 8:
 
 | Situation | CPU, average of one core | Memory (`footprint`) |
 | --- | --- | --- |
-| 4 core modules visible, panel closed | at most 0.5% | at most 20 MB |
-| All 8 modules visible, panel closed | at most 1.0% | at most 25 MB |
+| 4 core modules visible, panel closed | at most 0.15% | at most 18 MB |
+| All 8 modules visible, panel closed | at most 0.25% | at most 22 MB |
 | After opening and closing panels | same as above | at most 35 MB |
 
 For comparison, Stats 3.1.5 on the owner's M1 averaged 2.6% of a core over six
@@ -68,6 +69,22 @@ Rules that follow:
 5. Process lists are read only while a panel showing them is open.
 6. Nothing is sampled while the Mac or its display sleeps.
 7. No third-party dependencies. Charts use `Canvas`, not Swift Charts.
+
+## How macOS 27 places menu bar items
+
+Found by testing, not documented by Apple:
+
+- Items appear asynchronously. Creating them from right to left is not enough:
+  about one time in three they were shuffled.
+- `NSStatusItem Preferred Position <autosaveName>` in the app's preferences sets
+  the first position, as the distance from the right edge. `StatusItemController`
+  writes it only when it is missing, so it never undoes a ⌘-drag.
+- macOS also remembers items by itself, under the **executable name** and the
+  autosave name, and that beats the preference. When testing the order, use a new
+  executable name, or you will see the result of an earlier run.
+- When the menu bar is full, the leftmost items disappear without any notice.
+- Another app in full screen hides the menu bar. Check `occlusionState` before
+  trusting a screenshot or a cost measurement.
 
 ## Conventions
 

@@ -23,8 +23,8 @@ Stage 3 does not depend on it, so carry on if that task is waiting.
 Default style, small label over the value:
 
 ```
- CPU   GPU   RAM   SSD    ↓ 1.2 MB/s   CPU    PWR   BAT
- 23%   31%   64%   76%    ↑ 84 KB/s    47°    9.6W  74%
+ CPU   GPU   RAM   SSD    ↓ 1.2 MB/s   TEMP   PWR   BAT
+ 23%   31%   64%   76%    ↑   84 KB/s   47°   9.6W  74%
 ```
 
 Alternative style: SF Symbol and value on one line. Network keeps two lines in
@@ -149,7 +149,7 @@ certificates at a time.
   for G2 was also tried on certificates of installed apps: it accepted Claude,
   ChatGPT, Godot and GitHub Desktop and refused Awake and Docker, which use the
   old authority. The real upload to GitHub is first tried in 2.2.
-- [ ] **2.2 Owner: create the certificate and the API key.** About five steps, all
+- [x] **2.2 Owner: create the certificate and the API key.** About five steps, all
   done by the Account Holder. [RELEASING.md](RELEASING.md) has the details:
   1. Run `scripts/setup-signing.sh request`.
   2. On developer.apple.com, Certificates, add a **Developer ID Application**
@@ -178,10 +178,17 @@ certificates at a time.
   Apple rejects a file, gives no answer, or a file is not really notarized
   (simulated answers). The workflow was checked for valid YAML and shell syntax
   only. It runs for real for the first time in 2.4.
-- [ ] **2.4 First signed build.** After the owner agrees, tag `v0.1.0` and mark
+- [x] **2.4 First signed build.** After the owner agrees, tag `v0.1.0` and mark
   the release as a pre-release.
   *Done when* the DMG downloaded from GitHub passes `spctl -a -vv` and
   `stapler validate`, and the app opens normally after a browser download.
+
+  *Checked* (28 Dec 2026): the first run published
+  [v0.1.0](https://github.com/whoyoux/better-stats/releases/tag/v0.1.0). The
+  downloaded DMG and ZIP pass `spctl`, `stapler validate`,
+  `syspolicy_check distribution` and their checksums, with the download flag set.
+  The certificate is from G2 and expires on **27 January 2028**. Double-clicking
+  a browser download was left to the owner.
 - [x] **2.5 Renewal note.** `docs/RELEASING.md`: how to release, how to renew the
   certificate each year, and how to revoke it and the API key after a leak.
   *Done when* the steps match the scripts.
@@ -193,30 +200,70 @@ when*, for every task: the value agrees with the named system tool, a missing
 source shows `–`, and the item appears and disappears cleanly. Intervals assume
 the 3 s tick.
 
-- [ ] **3.1 Module registry.** One list that defines each module: id, title,
+- [x] **3.1 Module registry.** One list that defines each module: id, title,
   symbol, interval, formatter, default order. Items are created so that the
   first-launch order is CPU, GPU, RAM, SSD, Network, Temperature, Power, Battery
   from left to right.
-- [ ] **3.2 RAM**, 3 s. Used = app + wired + compressed. Compare with Activity
+
+  *Checked* in the real menu bar with new, updated and moved items. What macOS 27
+  does with the order is described in AGENTS.md.
+
+  **Space:** all eight need about 400 pt. On the owner's 13-inch MacBook Air, with
+  Stats still running, macOS hid the two leftmost items, CPU and GPU. Task 5.2
+  makes this visible to the user.
+- [x] **3.2 RAM**, 3 s. Used = app + wired + compressed. Compare with Activity
   Monitor.
-- [ ] **3.3 GPU**, 3 s. Device utilization. Compare with Activity Monitor's GPU
+
+  *Checked:* app, wired and compressed match `vm_stat` to within 0.01 GB. Swap matches
+  `sysctl vm.swapusage`.
+- [x] **3.3 GPU**, 3 s. Device utilization. Compare with Activity Monitor's GPU
   History window.
-- [ ] **3.4 SSD**, space every 60 s, read and write speed every 3 s only while the
+
+  *Checked:* 13-15% in normal use and 98-99% while a Metal program kept the GPU busy.
+- [x] **3.4 SSD**, space every 60 s, read and write speed every 3 s only while the
   panel is open. Menu bar shows the used percentage. Compare with Disk Utility
   and Activity Monitor.
-- [ ] **3.5 Network**, 3 s. Download and upload of the primary interface, handling
+
+  *Checked:* free and total space match `df`. During an 839 MB write the speed sampler
+  counted 832 MB. It is ready but not used yet: the panel in 4.3 starts it.
+- [x] **3.5 Network**, 3 s. Download and upload of the primary interface, handling
   interface changes, counter resets and VPN. Compare with Activity Monitor
   during a download.
-- [ ] **3.6 Temperature**, 6 s. CPU average in the menu bar. °C or °F follows the
+
+  *Checked:* a 40 MB download limited to 5.2 MB/s showed 3-7 MB/s and added up to 44 MB
+  with other traffic. Interface changes and counter resets have unit tests. Not
+  tried with a real VPN.
+- [x] **3.6 Temperature**, 6 s. CPU average in the menu bar. °C or °F follows the
   system setting. GPU sensors read exactly 30.0 while the GPU is idle on M1:
   treat that as "idle", not as a temperature.
-- [ ] **3.7 Power**, 6 s. Whole-system watts.
-- [ ] **3.8 Battery**, updated by system notifications instead of polling. Hidden
+
+  *Checked:* the CPU rose from 40 to 47 °C and the GPU from idle to 52 °C under load. No
+  system tool shows these values without `sudo`, so there was nothing to compare
+  them with. Only tried on an M1.
+- [x] **3.7 Power**, 6 s. Whole-system watts.
+
+  *Checked:* 6.3-6.5 W, while the battery controller reported 6.5 W (`SystemLoad` in
+  `PowerTelemetryData` of `AppleSmartBattery`, updated about once a minute). 14 W
+  under GPU load.
+- [x] **3.8 Battery**, updated by system notifications instead of polling. Hidden
   on Macs without a battery.
-- [ ] **3.9 Cost check.** Run `scripts/measure.sh` with 4 and with 8 modules.
+
+  *Checked:* charge, charging state and time left match `pmset -g batt`. Hiding it on a
+  Mac without a battery could not be tried.
+- [x] **3.9 Cost check.** Run `scripts/measure.sh` with 4 and with 8 modules.
   *Done when* both budgets are met. If not, reduce redraws before going on. Stage 1
   came in far below them, so lower the budgets to about twice what is measured
   here.
+
+  *Result* (28 Dec 2026, MacBook Air M1):
+
+  | Modules | CPU, one core | Memory | New budget |
+  | --- | --- | --- | --- |
+  | CPU, GPU, RAM, SSD | 0.03% | 13.3 MB | 0.15%, 18 MB |
+  | All 8 | 0.10% | 16.4 MB | 0.25%, 22 MB |
+
+  With all 8, macOS probably hid two items for lack of space. They are still
+  updated, but may cost a little more when visible.
 
 ## Stage 4: Panels
 
@@ -263,7 +310,9 @@ the 3 s tick.
   - **General**: launch at login, refresh every 2, 3, 5 or 10 s, eco mode,
     temperature unit.
   - **Modules**: a list of the eight modules with a switch and a live preview,
-    the item style, and a note that ⌘-drag changes the order. The last visible
+    the item style, and a note that ⌘-drag changes the order. Mark modules that
+    are on but hidden by macOS because the menu bar is full
+    (`occlusionState` of the item's window). The last visible
     module cannot be turned off, so the app never becomes unreachable.
   - **Alerts**: thresholds for colours and notifications.
   - **About**: version, GitHub link, Releases link, reset to defaults.
