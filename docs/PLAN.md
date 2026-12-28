@@ -448,7 +448,7 @@ from stage 3 and stage 4 used the same amount.
 
   **Owner:** the code is ready. In the installed app, turn on "CPU stays at 90% or
   more for a minute" in Settings, Alerts, and allow notifications. Then load the CPU:
-  `for i in {1..8}; do yes >/dev/null & done; sleep 80; kill $(jobs -p)`. A
+  `for i in {1..8}; do yes >/dev/null & done; sleep 80; killall yes`. A
   notification should come after about a minute, and a click on it should open the CPU
   panel. The box stays empty until that is confirmed, because only the owner can give
   the permission.
@@ -458,8 +458,22 @@ from stage 3 and stage 4 used the same amount.
   read only for their alerts, each problem was reported once, and a click opened the
   right panel. The switches work in the real window. *Not checked:* a real
   notification.
-- [ ] **6.4 Cost check** with everything turned on.
+- [x] **6.4 Cost check** with everything turned on.
   *Done when* the budgets are met and the results are written below.
+
+*Cost after stage 6*, on the same Mac. All budgets are met:
+
+| Situation | CPU, one core | Memory |
+| --- | --- | --- |
+| 4 modules, colours on | 0.07% | 14.1 MB |
+| 8 modules, colours and all four alerts on | 0.17% | 17.4 MB |
+| 4 modules, closed again after 40 openings | | 25.2 MB |
+
+A first run showed 0.30% for 4 modules. The reason was not the app: while the user
+switches Spaces or full-screen apps, macOS moves and redraws all items several times.
+That took 60 to 230 million instructions per switch, of which about 4% were ours, and
+the build from stage 5 used the same. Run side by side on a quiet Mac, stage 6 needed
+0.05% and stage 5 0.04%.
 
 ## Stage 7: Version 1.0
 

@@ -38,7 +38,8 @@ import Observation
         }
         // macOS usually puts each new item to the left of the earlier ones, so start from the right.
         for module in Module.allCases.reversed() where modules.contains(module) && items[module] == nil {
-            let item = StatusItemController(module: module, content: monitor.readings.item(for: module, style: style)) { [panel] in panel.toggle($0) }
+            let content = monitor.readings.item(for: module, style: style)
+            let item = StatusItemController(module: module, content: content) { [panel] in panel.toggle($0) }
             item.onVisibilityChange = { [weak self] in self?.checkForSpaceSoon() }
             items[module] = item
         }

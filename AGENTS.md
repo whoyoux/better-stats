@@ -94,6 +94,8 @@ Found by testing, not documented by Apple:
   `accessibilityAction`, as `ModulesSettings` does.
 - `UNUserNotificationCenter.current()` crashes outside an app bundle, for example with
   `swift run`. `Notifier` checks for a bundle first.
+- Switching Spaces or full-screen apps makes macOS redraw every item several times,
+  which costs the app some 50 ms. Measure on a quiet Mac.
 - Another app in full screen hides the menu bar. Check `occlusionState` before
   trusting a screenshot or a cost measurement.
 
