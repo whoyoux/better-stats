@@ -6,28 +6,23 @@ public enum ItemStyle: String, CaseIterable, Sendable {
     case symbol
 }
 
+public enum ItemText: Equatable, Sendable {
+    case value(String)
+    /// Two lines with arrows. Looks the same in both styles.
+    case rates(down: String, up: String)
+}
+
 /// Everything visible in one menu bar item. Two equal contents look the same, so there is nothing to redraw.
 public struct ItemContent: Equatable, Sendable {
     public var label: String
     public var symbol: String
-    public var value: String
+    public var text: ItemText
     public var style: ItemStyle
 
-    public init(label: String, symbol: String, value: String, style: ItemStyle) {
+    public init(label: String, symbol: String, text: ItemText, style: ItemStyle) {
         self.label = label
         self.symbol = symbol
-        self.value = value
+        self.text = text
         self.style = style
-    }
-}
-
-public enum Format {
-    /// Shown in place of a reading that is not available.
-    public static let missing = "–"
-
-    /// A fraction from 0 to 1 as a whole percentage.
-    public static func percent(_ fraction: Double?) -> String {
-        guard let fraction, fraction.isFinite else { return missing }
-        return "\(Int((min(max(fraction, 0), 1) * 100).rounded()))%"
     }
 }

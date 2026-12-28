@@ -69,6 +69,22 @@ Rules that follow:
 6. Nothing is sampled while the Mac or its display sleeps.
 7. No third-party dependencies. Charts use `Canvas`, not Swift Charts.
 
+## How macOS 27 places menu bar items
+
+Found by testing, not documented by Apple:
+
+- Items appear asynchronously. Creating them from right to left is not enough:
+  about one time in three they were shuffled.
+- `NSStatusItem Preferred Position <autosaveName>` in the app's preferences sets
+  the first position, as the distance from the right edge. `StatusItemController`
+  writes it only when it is missing, so it never undoes a ⌘-drag.
+- macOS also remembers items by itself, under the **executable name** and the
+  autosave name, and that beats the preference. When testing the order, use a new
+  executable name, or you will see the result of an earlier run.
+- When the menu bar is full, the leftmost items disappear without any notice.
+- Another app in full screen hides the menu bar. Check `occlusionState` before
+  trusting a screenshot or a cost measurement.
+
 ## Conventions
 
 - Talk to the owner in **Polish**. Code, comments, commits and docs are in

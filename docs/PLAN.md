@@ -23,8 +23,8 @@ Stage 3 does not depend on it, so carry on if that task is waiting.
 Default style, small label over the value:
 
 ```
- CPU   GPU   RAM   SSD    ↓ 1.2 MB/s   CPU    PWR   BAT
- 23%   31%   64%   76%    ↑ 84 KB/s    47°    9.6W  74%
+ CPU   GPU   RAM   SSD    ↓ 1.2 MB/s   TEMP   PWR   BAT
+ 23%   31%   64%   76%    ↑   84 KB/s   47°   9.6W  74%
 ```
 
 Alternative style: SF Symbol and value on one line. Network keeps two lines in
@@ -200,10 +200,17 @@ when*, for every task: the value agrees with the named system tool, a missing
 source shows `–`, and the item appears and disappears cleanly. Intervals assume
 the 3 s tick.
 
-- [ ] **3.1 Module registry.** One list that defines each module: id, title,
+- [x] **3.1 Module registry.** One list that defines each module: id, title,
   symbol, interval, formatter, default order. Items are created so that the
   first-launch order is CPU, GPU, RAM, SSD, Network, Temperature, Power, Battery
   from left to right.
+
+  *Checked* in the real menu bar with new, updated and moved items. What macOS 27
+  does with the order is described in AGENTS.md.
+
+  **Space:** all eight need about 400 pt. On the owner's 13-inch MacBook Air, with
+  Stats still running, macOS hid the two leftmost items, CPU and GPU. Task 5.2
+  makes this visible to the user.
 - [ ] **3.2 RAM**, 3 s. Used = app + wired + compressed. Compare with Activity
   Monitor.
 - [ ] **3.3 GPU**, 3 s. Device utilization. Compare with Activity Monitor's GPU
@@ -270,7 +277,9 @@ the 3 s tick.
   - **General**: launch at login, refresh every 2, 3, 5 or 10 s, eco mode,
     temperature unit.
   - **Modules**: a list of the eight modules with a switch and a live preview,
-    the item style, and a note that ⌘-drag changes the order. The last visible
+    the item style, and a note that ⌘-drag changes the order. Mark modules that
+    are on but hidden by macOS because the menu bar is full
+    (`occlusionState` of the item's window). The last visible
     module cannot be turned off, so the app never becomes unreachable.
   - **Alerts**: thresholds for colours and notifications.
   - **About**: version, GitHub link, Releases link, reset to defaults.
