@@ -36,6 +36,8 @@ final class MenuBar {
             sample(module, every: .seconds(3), with: GPUSampler.init) { .value(Format.percent($0?.utilization)) }
         case .ram:
             sample(module, every: .seconds(3), with: MemorySampler.init) { .value(Format.percent($0?.fraction)) }
+        case .ssd:
+            sample(module, every: .seconds(60), with: DiskSpaceSampler.init) { .value(Format.percent($0?.usedFraction)) }
         default:
             break // Not connected yet, shows a dash.
         }

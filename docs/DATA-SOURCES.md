@@ -16,7 +16,7 @@ swiftc -O scripts/probe-sources.swift -o /tmp/probe-sources && /tmp/probe-source
 | Swap | `sysctl vm.swapusage` | |
 | GPU | `IOAccelerator`, `PerformanceStatistics` | `Device Utilization %`, `In use system memory`. |
 | Disk space | `statfs("/System/Volumes/Data")` | 0.03 ms. `volumeAvailableCapacityForImportantUsage` counts purgeable space as Finder does but took 44 ms, so read it rarely and off the main thread. |
-| Disk speed | `IOBlockStorageDriver`, `Statistics` | Byte counters. Returns several drivers, including one that is not the internal SSD, so pick the right one. |
+| Disk speed | `IOBlockStorageDriver`, `Statistics` | Byte counters. Disk images and external drives have drivers too. The internal one inherits `Protocol Characteristics` with `Physical Interconnect Location` = `Internal`. |
 | Network | `sysctl NET_RT_IFLIST2`, `if_msghdr2` | 64-bit counters. The probe sums all Ethernet-type interfaces, which can count traffic twice. The app must use only the primary interface from `SCDynamicStore`. |
 | Temperature | `IOHIDEventSystemClient`, private symbols | See below. |
 | System power | SMC key `PSTR` | Watts, `flt `. Adapter power is `PDTR`. |

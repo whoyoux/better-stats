@@ -220,9 +220,12 @@ the 3 s tick.
   History window.
 
   *Checked:* 13-15% in normal use and 98-99% while a Metal program kept the GPU busy.
-- [ ] **3.4 SSD**, space every 60 s, read and write speed every 3 s only while the
+- [x] **3.4 SSD**, space every 60 s, read and write speed every 3 s only while the
   panel is open. Menu bar shows the used percentage. Compare with Disk Utility
   and Activity Monitor.
+
+  *Checked:* free and total space match `df`. During an 839 MB write the speed sampler
+  counted 832 MB. It is ready but not used yet: the panel in 4.3 starts it.
 - [ ] **3.5 Network**, 3 s. Download and upload of the primary interface, handling
   interface changes, counter resets and VPN. Compare with Activity Monitor
   during a download.
