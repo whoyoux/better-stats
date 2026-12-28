@@ -23,6 +23,7 @@ struct PanelView: View {
 
     let model: PanelModel
     let openActivityMonitor: () -> Void
+    let openSettings: () -> Void
     let quit: (ProcessIdentity, ProcessQuitter.Method) throws(ProcessQuitter.Failure) -> Void
 
     var body: some View {
@@ -92,10 +93,14 @@ struct PanelView: View {
     private var footer: some View {
         VStack(alignment: .leading, spacing: 10) {
             Divider()
-            Button("Activity Monitor", action: openActivityMonitor)
-                .buttonStyle(.plain)
-                .font(.callout)
-                .foregroundStyle(.secondary)
+            HStack {
+                Button("Activity Monitor", action: openActivityMonitor)
+                Spacer()
+                Button("Settings", systemImage: "gearshape", action: openSettings).labelStyle(.iconOnly).help("Settings")
+            }
+            .buttonStyle(.plain)
+            .font(.callout)
+            .foregroundStyle(.secondary)
         }
     }
 }

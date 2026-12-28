@@ -7,6 +7,8 @@ final class StatusItemController: NSObject {
     private let item: NSStatusItem
     private let view: ItemView
     private let onClick: (StatusItemController) -> Void
+    /// Called when macOS shows or hides the item.
+    var onVisibilityChange: () -> Void = {}
 
     /// - Parameter onClick: called for a click with the main button. The other button opens a menu.
     init(module: Module, style: ItemStyle, onClick: @escaping (StatusItemController) -> Void) {
@@ -31,6 +33,18 @@ final class StatusItemController: NSObject {
             view.autoresizingMask = [.width, .height]
             button.addSubview(view)
         }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(visibilityChanged), name: NSWindow.didChangeOcclusionStateNotification, object: item.button?.window
+        )
+    }
+
+    var style: ItemStyle {
+        get { view.content.style }
+        set {
+            guard newValue != style else { return }
+            view.content.style = newValue
+            item.length = view.fittingWidth
+        }
     }
 
     /// - Parameter symbol: replaces the module's usual symbol, for example with the battery level.
@@ -44,6 +58,16 @@ final class StatusItemController: NSObject {
     func remove() {
         NSStatusBar.system.removeStatusItem(item)
     }
+
+    /// True when the menu bar is full. macOS then leaves out the leftmost items.
+    var isHiddenByMacOS: Bool {
+        guard let window = item.button?.window, let screen = window.screen else { return false }
+        // A menu bar that hides by itself hides all items, which says nothing about space.
+        let menuBarStays = screen.visibleFrame.maxY < screen.frame.maxY
+        return menuBarStays && !window.occlusionState.contains(.visible)
+    }
+
+    @objc private func visibilityChanged() { onVisibilityChange() }
 
     // MARK: - Panel and menu
 
@@ -65,6 +89,8 @@ final class StatusItemController: NSObject {
     /// With a menu set, a click opens it instead of calling the action. So it is set only for this one click.
     private func showMenu() {
         let menu = NSMenu()
+        menu.addItem(withTitle: "Settings…", action: #selector(AppDelegate.showSettings), keyEquivalent: ",")
+        menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Better Stats", action: #selector(NSApplication.terminate), keyEquivalent: "q")
         item.menu = menu
         item.button?.performClick(nil)

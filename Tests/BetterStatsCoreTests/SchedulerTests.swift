@@ -10,6 +10,15 @@ import Testing
         #expect(schedule.multiple(for: .seconds(seconds)) == ticks)
     }
 
+    /// At every speed from Settings, the fastest modules run on each tick and the others stay close to their interval.
+    @Test(arguments: [(2, 3, 30), (3, 2, 20), (5, 1, 12), (10, 1, 6)])
+    func otherTicks(base: Int, sixSeconds: Int, minute: Int) {
+        let schedule = TickSchedule(base: .seconds(base))
+        #expect(schedule.multiple(for: Scheduler.everyTick) == 1)
+        #expect(schedule.multiple(for: .seconds(6)) == sixSeconds)
+        #expect(schedule.multiple(for: .seconds(60)) == minute)
+    }
+
     @Test func slowModulesShareTicksWithFastOnes() {
         let due = (0..<7).filter { schedule.isDue(.seconds(9), atTick: $0) }
         #expect(due == [0, 3, 6])
@@ -71,6 +80,16 @@ private struct FakeSampler: Sampler {
         scheduler.setPaused(false, for: .displaySleep)
         await fire()
         #expect(inbox.readings == [1, 2])
+    }
+
+    @Test func theTickCanChange() async {
+        let fast = add("fast", every: Scheduler.everyTick), slow = add("slow", every: .seconds(6))
+        await fire(times: 2)
+        #expect(fast.readings.count == 2 && slow.readings.count == 1)
+        // Ten seconds between ticks is already slower than six.
+        scheduler.setTick(.seconds(10))
+        await fire(times: 2)
+        #expect(fast.readings.count == 4 && slow.readings.count == 3)
     }
 
     @Test func removedModulesAreNotSampled() async {

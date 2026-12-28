@@ -1,9 +1,10 @@
 #if DEBUG
 import AppKit
 @testable import BetterStatsCore
+import ServiceManagement
 import SwiftUI
 
-/// Draws every panel into PNG files with made-up readings, to look at the interface without recording the screen:
+/// Draws every panel and Settings tab into PNG files with made-up readings, to look at the interface without recording the screen:
 /// `swift run BetterStats -snapshot build/snapshots`
 enum Snapshots {
     static func write(to folder: String) throws {
@@ -11,7 +12,7 @@ enum Snapshots {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             func draw(_ model: PanelModel, _ file: String) throws {
-                let view = PanelView(model: model, openActivityMonitor: {}, quit: { _, _ in })
+                let view = PanelView(model: model, openActivityMonitor: {}, openSettings: {}, quit: { _, _ in })
                 try png(of: view, appearance: appearance).write(to: folder.appending(path: "\(file)-\(name).png"))
             }
             for module in Module.allCases {
@@ -29,6 +30,30 @@ enum Snapshots {
                 model.processes = []
                 try draw(model, "no-processes")
             }
+
+            func draw(_ tab: some View, _ file: String) throws {
+                try png(of: tab, appearance: appearance).write(to: folder.appending(path: "\(file)-\(name).png"))
+            }
+            let preferences = Preferences(defaults: UserDefaults(suiteName: "BetterStatsSnapshots") ?? .standard)
+            for style in ItemStyle.allCases {
+                preferences.itemStyle = style
+                preferences.setVisible(true, .network)
+                let readings = Readings.sample
+                try draw(ModulesSettings(
+                    preferences: preferences, hasBattery: true, text: readings.text, symbol: readings.symbol,
+                    crowdedOut: { [.cpu] }, showsPreviews: { _ in }
+                ), "settings-modules-\(style.rawValue)")
+                preferences.reset()
+            }
+            let states: [(String, SMAppService.Status, Bool)] = [
+                ("general", .enabled, true), ("general-not-allowed", .requiresApproval, true), ("general-not-installed", .notFound, false),
+            ]
+            for (file, status, isInstalled) in states {
+                let loginItem = LoginItem(service: SampleLoginService(status: status), isInstalled: isInstalled)
+                loginItem.refresh()
+                try draw(GeneralSettings(preferences: preferences, loginItem: loginItem), "settings-\(file)")
+            }
+            try draw(AboutSettings(reset: {}), "settings-about")
         }
     }
 
@@ -74,6 +99,12 @@ enum Snapshots {
         guard let data = bitmap.representation(using: .png, properties: [:]) else { throw CocoaError(.fileWriteUnknown) }
         return data
     }
+}
+
+private struct SampleLoginService: LoginService {
+    let status: SMAppService.Status
+    func register() {}
+    func unregister() {}
 }
 
 private extension Readings {

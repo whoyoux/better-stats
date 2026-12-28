@@ -20,7 +20,7 @@ public actor Scheduler {
     private let queue = DispatchSerialQueue(label: "dev.whxx.betterstats.sampling", qos: .utility)
     public nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
-    private let schedule: TickSchedule
+    private var schedule: TickSchedule
     private let usesTimer: Bool
     private var jobs: [String: Job] = [:]
     private var pauseReasons: Set<PauseReason> = []
@@ -39,6 +39,9 @@ public actor Scheduler {
 
     // MARK: - Public interface
 
+    /// The interval of modules that are sampled as often as the user chose.
+    public static let everyTick = Duration.zero
+
     /// Starts sampling a module, replacing any earlier one with the same id.
     /// - Parameter makeSampler: runs on the sampling queue, where the sampler then stays.
     public nonisolated func add<S: Sampler>(
@@ -52,6 +55,11 @@ public actor Scheduler {
 
     public nonisolated func remove(_ id: String) {
         enqueue { $0.removeJob(id) }
+    }
+
+    /// Changes how often the app wakes up. Other intervals are rounded to multiples of this one.
+    public nonisolated func setTick(_ tick: Duration) {
+        enqueue { $0.changeTick(tick) }
     }
 
     /// Sampling runs only while there is no reason to pause.
@@ -90,6 +98,12 @@ public actor Scheduler {
     private func removeJob(_ id: String) {
         jobs[id] = nil
         if jobs.isEmpty { stopTimer() }
+    }
+
+    private func changeTick(_ tick: Duration) {
+        guard schedule.base != tick else { return }
+        schedule = TickSchedule(base: tick)
+        if timer != nil { startTimer() }
     }
 
     private func updatePause(_ paused: Bool, _ reason: PauseReason) {

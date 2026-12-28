@@ -1,19 +1,23 @@
 import AppKit
 import BetterStatsCore
+import Observation
 
 /// Keeps `readings` up to date for what is on screen, and reads nothing else.
-final class Monitor {
-    private(set) var readings = Readings(temperatureUnit: .preferred)
+@Observable final class Monitor {
+    private(set) var readings = Readings(temperatureUnit: .celsius)
     /// Called after each reading of a module.
-    var onChange: (Module) -> Void = { _ in }
+    @ObservationIgnored var onChange: (Module) -> Void = { _ in }
 
     /// Modules in the menu bar.
-    var visible: Set<Module> = [] { didSet { update() } }
+    @ObservationIgnored var visible: Set<Module> = [] { didSet { update() } }
+    /// Settings show the value of every module, also of those that are off.
+    @ObservationIgnored var showsPreviews = false { didSet { update() } }
     /// The module whose panel is open.
-    var openPanel: Module? {
+    @ObservationIgnored var openPanel: Module? {
         didSet {
             guard openPanel != oldValue else { return }
             update()
+            updateTick()
             scheduler.remove(Self.detailsID)
             scheduler.remove(Self.processesID)
             readings.clearDetails()
@@ -21,11 +25,23 @@ final class Monitor {
         }
     }
 
+    /// How often most modules are read.
+    @ObservationIgnored var refreshInterval = Duration.seconds(3) { didSet { updateTick() } }
+
+    var temperatureUnit: UnitTemperature {
+        get { readings.temperatureUnit }
+        set {
+            guard newValue != readings.temperatureUnit else { return }
+            readings.temperatureUnit = newValue
+            onChange(.temperature)
+        }
+    }
+
     private static let detailsID = "details"
     private static let processesID = "processes"
     private let scheduler: Scheduler
-    private var running: Set<Module> = []
-    private var batteryMonitor: BatteryMonitor?
+    @ObservationIgnored private var running: Set<Module> = []
+    @ObservationIgnored private var batteryMonitor: BatteryMonitor?
 
     init(scheduler: Scheduler) {
         self.scheduler = scheduler
@@ -33,20 +49,26 @@ final class Monitor {
 
     private func update() {
         // These two panels show a temperature, even when the module with all temperatures is hidden.
-        let needed = openPanel == .gpu || openPanel == .ssd ? visible.union([.temperature]) : visible
+        var needed = openPanel == .gpu || openPanel == .ssd ? visible.union([.temperature]) : visible
+        if showsPreviews { needed = Set(Module.allCases) }
         let before = running
         running = needed
         for module in before.subtracting(needed) { stop(module) }
         for module in needed.subtracting(before) { start(module) }
     }
 
+    /// An open panel is worth looking at only if it moves, even when the menu bar is refreshed slowly.
+    private func updateTick() {
+        scheduler.setTick(openPanel == nil ? refreshInterval : min(refreshInterval, .seconds(3)))
+    }
+
     private func start(_ module: Module) {
         switch module {
-        case .cpu: read(module, every: .seconds(3), with: CPUSampler.init, into: \.cpu)
-        case .gpu: read(module, every: .seconds(3), with: GPUSampler.init, into: \.gpu)
-        case .ram: read(module, every: .seconds(3), with: MemorySampler.init, into: \.ram)
+        case .cpu: read(module, every: Scheduler.everyTick, with: CPUSampler.init, into: \.cpu)
+        case .gpu: read(module, every: Scheduler.everyTick, with: GPUSampler.init, into: \.gpu)
+        case .ram: read(module, every: Scheduler.everyTick, with: MemorySampler.init, into: \.ram)
         case .ssd: read(module, every: .seconds(60), with: DiskSpaceSampler.init, into: \.ssd)
-        case .network: read(module, every: .seconds(3), with: NetworkSampler.init, into: \.network)
+        case .network: read(module, every: Scheduler.everyTick, with: NetworkSampler.init, into: \.network)
         case .temperature: read(module, every: .seconds(6), with: TemperatureSampler.init, into: \.temperature)
         case .power: read(module, every: .seconds(6), with: PowerSampler.init, into: \.power)
         case .battery: batteryMonitor = BatteryMonitor { [weak self] in self?.store($0, of: module, into: \.battery) }
@@ -90,7 +112,7 @@ final class Monitor {
         with makeSampler: @escaping @Sendable () -> S,
         into path: WritableKeyPath<Readings, S.Reading?> & Sendable
     ) {
-        scheduler.add(id, every: .seconds(3), makeSampler: makeSampler) { [weak self] in
+        scheduler.add(id, every: Scheduler.everyTick, makeSampler: makeSampler) { [weak self] in
             // A slow reading can arrive when another panel is already open, which must not show it.
             guard let self, openPanel == module else { return }
             store($0, of: module, into: path)
@@ -101,16 +123,5 @@ final class Monitor {
         guard running.contains(module) else { return }
         readings[keyPath: path] = reading
         onChange(module)
-    }
-}
-
-private extension UnitTemperature {
-    /// The unit chosen in System Settings, or the usual one for the region.
-    static var preferred: UnitTemperature {
-        switch UserDefaults.standard.string(forKey: "AppleTemperatureUnit") {
-        case "Celsius": .celsius
-        case "Fahrenheit": .fahrenheit
-        default: UnitTemperature(forLocale: .current)
-        }
     }
 }

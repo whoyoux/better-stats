@@ -42,6 +42,7 @@ Every change is judged against these budgets, checked with `scripts/measure.sh`
 | 4 core modules visible, panel closed | at most 0.15% | at most 18 MB |
 | All 8 modules visible, panel closed | at most 0.25% | at most 22 MB |
 | After opening and closing panels | same as above | at most 35 MB |
+| After opening and closing Settings | same as above | at most 45 MB |
 
 For comparison, Stats 3.1.5 on the owner's M1 averaged 2.6% of a core over six
 days with a 194 MB footprint.
@@ -87,6 +88,10 @@ Found by testing, not documented by Apple:
   item's action. `PanelController` handles that, so a second click closes a panel.
 - `NSStatusBarButton.highlight(true)` draws nothing, so an open panel does not
   highlight its item.
+- `occlusionState` of an item's window says whether macOS shows the item, and
+  `didChangeOcclusionStateNotification` reports changes.
+- A SwiftUI switch with a hidden label has no press action for VoiceOver. Add
+  `accessibilityAction`, as `ModulesSettings` does.
 - Another app in full screen hides the menu bar. Check `occlusionState` before
   trusting a screenshot or a cost measurement.
 

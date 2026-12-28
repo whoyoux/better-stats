@@ -349,25 +349,71 @@ from stage 3 and stage 4 used the same amount.
 
 ## Stage 5: Settings
 
-- [ ] **5.1 Preferences.** Typed wrapper over `UserDefaults` with defaults in one
+- [x] **5.1 Preferences.** Typed wrapper over `UserDefaults` with defaults in one
   place. Changes apply at once, without a restart.
-- [ ] **5.2 Settings window** in four tabs. It opens in front even though the app
+
+  *Checked:* unit tests cover saving, unknown values, the last module and the
+  reset. Most modules follow the refresh interval. Temperature, power and disk
+  space keep their own, rounded to it. An open panel is refreshed at least every
+  3 s.
+- [x] **5.2 Settings window** in three tabs. It opens in front even though the app
   has no Dock icon.
   - Add a gear to the panel's footer and Settings to the secondary-click menu.
-  - **General**: launch at login, refresh every 2, 3, 5 or 10 s, eco mode,
-    temperature unit.
+    Opening the app again also opens Settings, which is the way in when macOS hides
+    every item.
+  - **General**: refresh every 2, 3, 5 or 10 s, temperature unit. Task 5.3 adds
+    launch at login.
   - **Modules**: a list of the eight modules with a switch and a live preview,
     the item style, and a note that ⌘-drag changes the order. Mark modules that
     are on but hidden by macOS because the menu bar is full
     (`occlusionState` of the item's window). The last visible
     module cannot be turned off, so the app never becomes unreachable.
-  - **Alerts**: thresholds for colours and notifications.
   - **About**: version, GitHub link, Releases link, reset to defaults.
+  - The eco mode switch and the Alerts tab come in stage 6, together with what they
+    control, so that no switch is without effect.
+
+  *Checked* in the real window: it opens in front from the gear and when the app is
+  opened again, changes apply at once and are saved, new items appear in the
+  right place, the last module stays on, reset works, ⌘W closes the window. With a full
+  menu bar the hidden modules are marked, and the mark goes away when space returns.
+  Snapshots cover all tabs. The secondary-click menu opens Settings too, checked with
+  a real click.
+
+  **Memory:** the first opening adds memory that macOS does not take back, but further
+  openings add nothing. A plain layout instead of the system's grouped form would save
+  only 1.6 MB, and `malloc_zone_pressure_relief` returns almost nothing. AGENTS.md
+  therefore has a separate budget for this rare case.
+
+  | Release build, 4 modules | Memory |
+  | --- | --- |
+  | Just launched | 14.3 MB |
+  | After opening one panel | 21.9 MB |
+  | All Settings tabs opened | 39.2 MB |
+  | Settings closed | 34.7 to 37.5 MB |
 - [ ] **5.3 Launch at login** with `SMAppService.mainApp`. Turned on once at the
-  first launch from `/Applications`, never for development builds. The switch
-  shows the real system state, which the user can also change in System Settings.
+  first launch from `/Applications` or `~/Applications`, never for development builds.
+  The switch shows the real system state, which the user can also change in System
+  Settings.
   *Done when* the app starts by itself after logging out and in. Ask the owner to
   confirm this one.
+
+  **Owner:** the code is ready. Run `./build.sh --install` or install a release, then
+  log out and in. The box stays empty until that is confirmed, because registering a
+  login item changes the owner's Mac.
+
+  *Checked:* unit tests with a stand-in for macOS cover the first launch, a later
+  launch, a build outside Applications, changes made in System Settings and a refusal.
+  In the real app, a build outside Applications registers nothing and says why the
+  switch is off, and with the stand-in the switch follows every state. macOS 27 reports an app that was never registered as `.notFound`, not
+  `.notRegistered`. *Not checked:* a real registration.
+
+*Cost after stage 5*, on the same Mac. All budgets are met:
+
+| Situation | CPU, one core | Memory |
+| --- | --- | --- |
+| 4 modules, no panel opened yet | 0.07% | 14.5 MB |
+| 8 modules, no panel opened yet | 0.17% | 17.4 MB |
+| 4 modules, closed again after 40 openings | 0.05% | 25.3 MB |
 
 ## Stage 6: Extras
 
@@ -376,11 +422,13 @@ from stage 3 and stage 4 used the same amount.
   points below it to change back, so it does not flicker. Defaults: CPU and GPU
   80/95%, SSD 85/95%, battery 20/10%, temperature 85/95 °C. RAM uses the
   system's memory pressure, not a percentage, because macOS fills RAM on purpose.
+  The levels can be changed in a new Alerts tab in Settings.
 - [ ] **6.2 Eco mode.** On battery or in Low Power Mode, the tick becomes 10 s.
-  On by default. An open panel still refreshes every 3 s.
+  On by default, with a switch in the General tab. An open panel still refreshes
+  every 3 s.
 - [ ] **6.3 Notifications**, off by default; permission is requested only when the
-  first one is turned on. CPU above 90% for one minute, SSD nearly full, high
-  thermal state, low battery. Each has a 30-minute cooldown.
+  first one is turned on in the Alerts tab. CPU above 90% for one minute, SSD
+  nearly full, high thermal state, low battery. Each has a 30-minute cooldown.
 - [ ] **6.4 Cost check** with everything turned on.
   *Done when* the budgets are met and the results are written below.
 
