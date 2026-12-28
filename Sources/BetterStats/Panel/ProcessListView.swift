@@ -68,14 +68,15 @@ enum QuitStep: Equatable {
 /// list, because a separate window would close the panel.
 struct ProcessListView: View {
     static let iconSize: CGFloat = 16
-    private static let spacing: CGFloat = 5
+    /// Rows touch each other, so the quit button does not blink while the pointer moves over the list.
+    private static let rowHeight: CGFloat = 21
 
     @Bindable var model: PanelModel
     let metric: ProcessMetric
     let quit: (ProcessIdentity, ProcessQuitter.Method) throws(ProcessQuitter.Failure) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Text("Top processes").font(.subheadline.weight(.semibold))
                 Spacer()
@@ -89,14 +90,14 @@ struct ProcessListView: View {
                 }
             }
             // Always room for five, so the panel does not change its height while someone is reading it.
-            .frame(maxWidth: .infinity, minHeight: 5 * Self.iconSize + 4 * Self.spacing, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 5 * Self.rowHeight, alignment: .topLeading)
         }
     }
 
     // MARK: - List
 
     private var list: some View {
-        VStack(spacing: Self.spacing) {
+        VStack(spacing: 0) {
             ForEach(model.processes ?? []) { row($0) }
             if model.processes?.isEmpty == true {
                 Text("Nothing right now").font(.callout).foregroundStyle(.secondary).padding(.top, 30)
@@ -122,7 +123,7 @@ struct ProcessListView: View {
         }
         .font(.callout)
         .lineLimit(1)
-        .frame(height: Self.iconSize)
+        .frame(height: Self.rowHeight)
         .contentShape(.rect)
         .onHover { isInside in
             if isInside { model.hoveredProcess = row.id } else if model.hoveredProcess == row.id { model.hoveredProcess = nil }
