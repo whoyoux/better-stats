@@ -128,7 +128,7 @@ certificates at a time.
 ([Apple: replacing certificates](https://developer.apple.com/help/account/certificates/replace-developer-id-certificates/),
 [creating certificates](https://developer.apple.com/help/account/certificates/create-developer-id-certificates/))
 
-- [ ] **2.1 Setup script.** `scripts/setup-signing.sh`, run by the owner in their
+- [x] **2.1 Setup script.** `scripts/setup-signing.sh`, run by the owner in their
   own terminal, in two steps:
   1. `request` creates a new private key and a signing request in a private
      temporary folder outside the repo and prints where to upload the request.
@@ -144,8 +144,13 @@ certificates at a time.
   `NOTARY_KEY_ID`, `NOTARY_ISSUER_ID`.
   *Done when* a dry run with a self-signed test certificate works end to end
   without contacting GitHub.
+
+  *Checked:* `scripts/test-setup-signing.sh` does this and runs in CI. The check
+  for G2 was also tried on certificates of installed apps: it accepted Claude,
+  ChatGPT, Godot and GitHub Desktop and refused Awake and Docker, which use the
+  old authority. The real upload to GitHub is first tried in 2.2.
 - [ ] **2.2 Owner: create the certificate and the API key.** About five steps, all
-  done by the Account Holder:
+  done by the Account Holder. [RELEASING.md](RELEASING.md) has the details:
   1. Run `scripts/setup-signing.sh request`.
   2. On developer.apple.com, Certificates, add a **Developer ID Application**
      certificate, choose **G2 Sub-CA** if asked, upload the request, download the
@@ -158,7 +163,7 @@ certificates at a time.
   5. Store the `.p8` in a password manager or delete it.
 
   *Done when* `gh secret list --env release` shows the five names.
-- [ ] **2.3 Release workflow.** `.github/workflows/release.yml` on `v*` tags,
+- [x] **2.3 Release workflow.** `.github/workflows/release.yml` on `v*` tags,
   environment `release`, `contents: write` only for this job. Steps: tests,
   temporary keychain with a random password, fail early if the certificate
   expires within 14 days, build and sign with hardened runtime and timestamp,
@@ -168,11 +173,16 @@ certificates at a time.
   `scripts/release.sh` holds the logic so it can also be run locally.
   *Done when* the workflow file passes `actionlint` or an equivalent check and
   the script has been run locally up to notarization.
+
+  *Checked:* the script made a signed DMG that opens and runs, and it stops when
+  Apple rejects a file, gives no answer, or a file is not really notarized
+  (simulated answers). The workflow was checked for valid YAML and shell syntax
+  only. It runs for real for the first time in 2.4.
 - [ ] **2.4 First signed build.** After the owner agrees, tag `v0.1.0` and mark
   the release as a pre-release.
   *Done when* the DMG downloaded from GitHub passes `spctl -a -vv` and
   `stapler validate`, and the app opens normally after a browser download.
-- [ ] **2.5 Renewal note.** `docs/RELEASING.md`: how to release, how to renew the
+- [x] **2.5 Renewal note.** `docs/RELEASING.md`: how to release, how to renew the
   certificate each year, and how to revoke it and the API key after a leak.
   *Done when* the steps match the scripts.
 
