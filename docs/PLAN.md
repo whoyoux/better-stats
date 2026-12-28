@@ -211,8 +211,11 @@ the 3 s tick.
   **Space:** all eight need about 400 pt. On the owner's 13-inch MacBook Air, with
   Stats still running, macOS hid the two leftmost items, CPU and GPU. Task 5.2
   makes this visible to the user.
-- [ ] **3.2 RAM**, 3 s. Used = app + wired + compressed. Compare with Activity
+- [x] **3.2 RAM**, 3 s. Used = app + wired + compressed. Compare with Activity
   Monitor.
+
+  *Checked:* app, wired and compressed match `vm_stat` to within 0.01 GB. Swap matches
+  `sysctl vm.swapusage`.
 - [ ] **3.3 GPU**, 3 s. Device utilization. Compare with Activity Monitor's GPU
   History window.
 - [ ] **3.4 SSD**, space every 60 s, read and write speed every 3 s only while the

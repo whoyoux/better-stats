@@ -32,6 +32,8 @@ final class MenuBar {
         switch module {
         case .cpu:
             sample(module, every: .seconds(3), with: CPUSampler.init) { .value(Format.percent($0?.total)) }
+        case .ram:
+            sample(module, every: .seconds(3), with: MemorySampler.init) { .value(Format.percent($0?.fraction)) }
         default:
             break // Not connected yet, shows a dash.
         }
