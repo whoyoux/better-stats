@@ -92,12 +92,31 @@ jumps when a value changes.
   72.1% and 71.2% with four busy loops. Both styles were seen updating in the
   menu bar. The pause during sleep is covered by unit tests only: it has not been
   watched on a Mac that really went to sleep.
-- [ ] **1.5 Cost check.** `scripts/measure.sh`: launches the release build,
+- [x] **1.5 Cost check.** `scripts/measure.sh`: launches the release build,
   waits for it to settle, samples CPU time for 30 s and prints average CPU and
   `footprint` against the budgets in AGENTS.md. Finishes in under a minute.
   Try to lower the cost of one redraw (about 5 ms in the prototype), for example
   with cached layers, and keep the cheapest approach.
   *Done when* the script runs and the result is written below this task.
+
+  *Result* (28 Dec 2026, MacBook Air M1, macOS 27.2.1, items visible):
+
+  | What | CPU, one core | Memory |
+  | --- | --- | --- |
+  | The app with the CPU item | 0.03-0.07% | 11-12 MB |
+  | Worst case: 4 items, every value changes every 3 s | 0.07% | |
+
+  Cost of one redraw, by technique:
+
+  | Technique | Per redraw |
+  | --- | --- |
+  | Status item image, drawn each time | 7.1 ms |
+  | Status item title | 5.6 ms |
+  | Status item image, drawn in advance | 4.5 ms |
+  | Text layer in a subview (**used**) | 0.5 ms |
+
+  Not checked: a second display, where macOS shows a copy of each item. Task 7.2
+  covers it.
 
 ## Stage 2: Signed release from GitHub
 
@@ -185,7 +204,9 @@ the 3 s tick.
 - [ ] **3.8 Battery**, updated by system notifications instead of polling. Hidden
   on Macs without a battery.
 - [ ] **3.9 Cost check.** Run `scripts/measure.sh` with 4 and with 8 modules.
-  *Done when* both budgets are met. If not, reduce redraws before going on.
+  *Done when* both budgets are met. If not, reduce redraws before going on. Stage 1
+  came in far below them, so lower the budgets to about twice what is measured
+  here.
 
 ## Stage 4: Panels
 

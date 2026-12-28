@@ -49,9 +49,10 @@ Measured with prototypes on that Mac, and the reason for the rules below:
 
 - **Redrawing is the cost, not reading.** 4 items at 2 s used 0.99% of a core
   when every value changed on every tick, 0.35% when about a third changed, and
-  0.016% when nothing changed.
-- `NSStatusItem` title, image and custom view cost about the same. One
-  SwiftUI `MenuBarExtra` item cost about twice as much as one AppKit item.
+  0.016% when nothing changed. (Drawn the slow way, before `ItemView`.)
+- **Draw items with Core Animation layers.** Changing a text layer costs about
+  0.5 ms. Setting an `NSStatusItem` image or title costs 5 to 7 ms, and SwiftUI's
+  `MenuBarExtra` about twice that. `ItemView` does this; do not go back.
 - An idle AppKit app is about 10 MB. The first SwiftUI panel adds about 10 MB
   that is never returned. Swift Charts adds about 2 MB more than a `Canvas`.
 
