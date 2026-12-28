@@ -128,7 +128,7 @@ certificates at a time.
 ([Apple: replacing certificates](https://developer.apple.com/help/account/certificates/replace-developer-id-certificates/),
 [creating certificates](https://developer.apple.com/help/account/certificates/create-developer-id-certificates/))
 
-- [ ] **2.1 Setup script.** `scripts/setup-signing.sh`, run by the owner in their
+- [x] **2.1 Setup script.** `scripts/setup-signing.sh`, run by the owner in their
   own terminal, in two steps:
   1. `request` creates a new private key and a signing request in a private
      temporary folder outside the repo and prints where to upload the request.
@@ -144,6 +144,11 @@ certificates at a time.
   `NOTARY_KEY_ID`, `NOTARY_ISSUER_ID`.
   *Done when* a dry run with a self-signed test certificate works end to end
   without contacting GitHub.
+
+  *Checked:* `scripts/test-setup-signing.sh` does this and runs in CI. The check
+  for G2 was also tried on certificates of installed apps: it accepted Claude,
+  ChatGPT, Godot and GitHub Desktop and refused Awake and Docker, which use the
+  old authority. The real upload to GitHub is first tried in 2.2.
 - [ ] **2.2 Owner: create the certificate and the API key.** About five steps, all
   done by the Account Holder:
   1. Run `scripts/setup-signing.sh request`.
