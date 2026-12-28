@@ -240,7 +240,11 @@ the 3 s tick.
   *Checked:* the CPU rose from 40 to 47 °C and the GPU from idle to 52 °C under load. No
   system tool shows these values without `sudo`, so there was nothing to compare
   them with. Only tried on an M1.
-- [ ] **3.7 Power**, 6 s. Whole-system watts.
+- [x] **3.7 Power**, 6 s. Whole-system watts.
+
+  *Checked:* 6.3-6.5 W, while the battery controller reported 6.5 W (`SystemLoad` in
+  `PowerTelemetryData` of `AppleSmartBattery`, updated about once a minute). 14 W
+  under GPU load.
 - [ ] **3.8 Battery**, updated by system notifications instead of polling. Hidden
   on Macs without a battery.
 - [ ] **3.9 Cost check.** Run `scripts/measure.sh` with 4 and with 8 modules.

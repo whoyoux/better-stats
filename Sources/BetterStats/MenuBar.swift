@@ -47,6 +47,8 @@ final class MenuBar {
             sample(module, every: .seconds(6), with: TemperatureSampler.init) { [temperatureUnit] in
                 .value(Format.temperature($0?.cpu?.average, in: temperatureUnit))
             }
+        case .power:
+            sample(module, every: .seconds(6), with: PowerSampler.init) { .value(Format.watts($0?.system)) }
         default:
             break // Not connected yet, shows a dash.
         }
