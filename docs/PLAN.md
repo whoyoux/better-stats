@@ -163,7 +163,7 @@ certificates at a time.
   5. Store the `.p8` in a password manager or delete it.
 
   *Done when* `gh secret list --env release` shows the five names.
-- [ ] **2.3 Release workflow.** `.github/workflows/release.yml` on `v*` tags,
+- [x] **2.3 Release workflow.** `.github/workflows/release.yml` on `v*` tags,
   environment `release`, `contents: write` only for this job. Steps: tests,
   temporary keychain with a random password, fail early if the certificate
   expires within 14 days, build and sign with hardened runtime and timestamp,
@@ -173,6 +173,11 @@ certificates at a time.
   `scripts/release.sh` holds the logic so it can also be run locally.
   *Done when* the workflow file passes `actionlint` or an equivalent check and
   the script has been run locally up to notarization.
+
+  *Checked:* the script made a signed DMG that opens and runs, and it stops when
+  Apple rejects a file, gives no answer, or a file is not really notarized
+  (simulated answers). The workflow was checked for valid YAML and shell syntax
+  only. It runs for real for the first time in 2.4.
 - [ ] **2.4 First signed build.** After the owner agrees, tag `v0.1.0` and mark
   the release as a pre-release.
   *Done when* the DMG downloaded from GitHub passes `spctl -a -vv` and
