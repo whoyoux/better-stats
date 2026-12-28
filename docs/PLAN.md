@@ -56,7 +56,7 @@ jumps when a value changes.
 
 ## Stage 1: Skeleton
 
-- [ ] **1.1 Package.** `Package.swift` (tools version 6.3, macOS 15) with targets
+- [x] **1.1 Package.** `Package.swift` (tools version 6.3, macOS 15) with targets
   `BetterStats` (executable), `BetterStatsCore` (library, no UI imports) and
   `BetterStatsCoreTests` (Swift Testing). Add the MIT `LICENSE`.
   *Done when* `swift build` and `swift test` pass.
