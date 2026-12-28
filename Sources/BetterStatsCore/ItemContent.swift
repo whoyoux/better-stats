@@ -10,6 +10,20 @@ public enum ItemText: Equatable, Sendable {
     case value(String)
     /// Two lines with arrows. Looks the same in both styles.
     case rates(down: String, up: String)
+
+    /// What VoiceOver reads, for example "CPU, 97%, critical".
+    public func spoken(title: String, attention: Attention) -> String {
+        func known(_ value: String) -> String { value == Format.missing ? "not available" : value }
+        let value = switch self {
+        case .value(let value): known(value)
+        case .rates(let down, let up): "download \(known(down)), upload \(known(up))"
+        }
+        return switch attention {
+        case .normal: "\(title), \(value)"
+        case .warning: "\(title), \(value), needs attention"
+        case .critical: "\(title), \(value), critical"
+        }
+    }
 }
 
 /// Everything visible in one menu bar item. Two equal contents look the same, so there is nothing to redraw.

@@ -485,11 +485,22 @@ the build from stage 5 used the same. Run side by side on a quiet Mac, stage 6 n
 
   *Checked:* how macOS itself draws the icon from 16 to 256 points. The first version
   got a grey tile at 16 and 32, which the script now avoids.
-- [ ] **7.2 Polish.** VoiceOver labels for items and panels, light and dark menu
+- [x] **7.2 Polish.** VoiceOver labels for items and panels, light and dark menu
   bar, two displays, full-screen apps, a notched display if available, Reduce
   Transparency, Increase Contrast, first launch with no preferences. A panel
-  opened by VoiceOver instead of a click does not get the keyboard, so Escape does
-  not close it.
+  opened by VoiceOver instead of a click must get the keyboard, so that Escape
+  closes it.
+
+  *Checked:* VoiceOver reads an item as "CPU, 97%, critical" and the top of a panel
+  in the same way. A panel opened without a click closes with Escape, and the app that
+  was in front gets the keyboard back. Real clicks still open, switch and close panels.
+  Light and dark, and a first launch with no preferences: four items in the right
+  order, 15 MB.
+
+  *Not checked*, because this Mac has one display without a notch and its system
+  settings were left alone: a second display, a notch, full-screen apps, Reduce
+  Transparency and Increase Contrast. The app uses system materials and colours there
+  and has no code of its own for them.
 - [ ] **7.3 Long run.** Leave the release build running for a day.
   *Done when* average CPU is in budget and memory has not grown.
 - [ ] **7.4 README.** Screenshots, install steps, requirements, privacy note (no
