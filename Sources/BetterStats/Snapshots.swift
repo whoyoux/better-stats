@@ -1,0 +1,81 @@
+#if DEBUG
+import AppKit
+@testable import BetterStatsCore
+import SwiftUI
+
+/// Draws every panel into PNG files with made-up readings, to look at the interface without recording the screen:
+/// `swift run BetterStats -snapshot build/snapshots`
+enum Snapshots {
+    static func write(to folder: String) throws {
+        let folder = URL(filePath: folder, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+            for module in Module.allCases {
+                let model = PanelModel(content: Readings.sample.panel(for: module))
+                let view = PanelView(model: model, openActivityMonitor: {})
+                try png(of: view, appearance: appearance).write(to: folder.appending(path: "\(module.rawValue)-\(name).png"))
+            }
+        }
+    }
+
+    private static func png(of view: some View, appearance: NSAppearance.Name) throws -> Data {
+        // The system material shows what is behind the window, so a plain background stands in for it.
+        let hosting = NSHostingView(rootView: view.background(Color(nsColor: .windowBackgroundColor)))
+        let window = NSWindow(
+            contentRect: CGRect(origin: .zero, size: hosting.fittingSize), styleMask: .borderless, backing: .buffered, defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: appearance)
+        window.contentView = hosting
+        hosting.layoutSubtreeIfNeeded()
+
+        let scale = 2
+        guard let bitmap = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: Int(hosting.bounds.width) * scale, pixelsHigh: Int(hosting.bounds.height) * scale,
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+            bytesPerRow: 0, bitsPerPixel: 0
+        ) else { throw CocoaError(.fileWriteUnknown) }
+        bitmap.size = hosting.bounds.size
+        hosting.cacheDisplay(in: hosting.bounds, to: bitmap)
+        guard let data = bitmap.representation(using: .png, properties: [:]) else { throw CocoaError(.fileWriteUnknown) }
+        return data
+    }
+}
+
+private extension Readings {
+    static var sample: Readings {
+        var readings = Readings(temperatureUnit: .celsius)
+        /// A smooth, repeatable curve between 0 and 1.
+        func wave(_ index: Int, _ speed: Double) -> Double {
+            (sin(Double(index) * speed) + sin(Double(index) * speed * 2.7 + 1)) / 4 + 0.5
+        }
+        for index in 0..<History.defaultCapacity {
+            let cores = [0.31, 0.24, 0.18, 0.12, 0.62, 0.35, 0.08, 0].map { $0 * (0.4 + wave(index, 0.35)) }
+            readings.cpu = CPUUsage(
+                from: cores.map { _ in CPUTicks() },
+                to: cores.map { CPUTicks(user: UInt32($0 * 650), system: UInt32($0 * 350), idle: UInt32((1 - $0) * 1000)) }
+            )
+            readings.gpu = GPUUsage(statistics: [
+                "Device Utilization %": Int(wave(index, 0.2) * 60), "In use system memory": 912_000_000,
+            ])
+            readings.ram = MemoryUsage(
+                app: 5_900_000_000 + UInt64(wave(index, 0.05) * 900_000_000), wired: 1_800_000_000, compressed: 2_600_000_000,
+                total: 17_179_869_184, swapUsed: 1_300_000_000, pressure: .normal
+            )
+            readings.network = NetworkActivity(
+                interface: "en0", download: pow(wave(index, 0.25), 3) * 9_000_000, upload: pow(wave(index, 0.4), 3) * 1_600_000
+            )
+            readings.temperature = TemperatureReading([
+                (.cpu, 44 + wave(index, 0.1) * 12), (.cpu, 50 + wave(index, 0.1) * 14), (.gpu, 43.4), (.ssd, 36.2), (.battery, 31.1),
+            ])
+            readings.power = PowerReading(system: 6 + wave(index, 0.3) * 9, adapter: 28.4)
+        }
+        readings.ssd = DiskSpace(free: 118_300_000_000, total: 494_384_795_648)
+        readings.battery = BatteryReading(powerSource: [
+            "Type": "InternalBattery", "Current Capacity": 74, "Max Capacity": 100, "Is Charging": false,
+            "Power Source State": "Battery Power", "Time to Empty": 412,
+        ])
+        return readings
+    }
+}
+#endif

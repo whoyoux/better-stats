@@ -268,10 +268,15 @@ the 3 s tick.
 
 ## Stage 4: Panels
 
-- [ ] **4.1 Snapshot mode.** A debug-only `--snapshot <folder>` flag that renders
-  every panel and Settings tab to PNG with fixed sample data, in light and dark.
-  This lets an agent look at the interface without screen recording permission.
+- [x] **4.1 Snapshot mode.** A debug-only `-snapshot <folder>` argument that renders
+  every panel to PNG with fixed sample data, in light and dark. This lets an agent
+  look at the interface without screen recording permission. Settings tabs are added
+  in 5.2.
   *Done when* the PNG files are correct. Look at them after every task below.
+
+  *Checked:* `swift run BetterStats -snapshot build/snapshots` writes 16 correct
+  files. SSD and battery show a filled bar instead of a chart, because a line that
+  never moves in three minutes says nothing.
 - [ ] **4.2 Panel shell.** One panel controller for all modules: opens under the
   clicked item, closes on an outside click or Escape, switches when another item
   is clicked, stays on screen at the edge, and releases its views on close.
