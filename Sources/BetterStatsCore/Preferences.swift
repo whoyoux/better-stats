@@ -6,7 +6,7 @@ import Observation
     /// Changing these names loses what users have saved. They also work for one launch, for example:
     /// `-itemStyle symbol -modules '(cpu, ram)'`
     private enum Key: String, CaseIterable {
-        case itemStyle, modules, refreshSeconds, ecoMode, temperatureUnit, colors, limits
+        case itemStyle, modules, refreshSeconds, ecoMode, temperatureUnit, colors, limits, alerts
     }
 
     private enum Default {
@@ -51,6 +51,10 @@ import Observation
     public private(set) var limits: [Module: Limits] {
         didSet { if limits != oldValue { save(Self.plain(limits), as: .limits) } }
     }
+    /// What to notify about. Empty until the user chooses something.
+    public private(set) var alerts: Set<Alert> {
+        didSet { if alerts != oldValue { save(Alert.allCases.filter(alerts.contains).map(\.rawValue), as: .alerts) } }
+    }
 
     /// Called after every change.
     @ObservationIgnored public var onChange: () -> Void = {}
@@ -72,6 +76,7 @@ import Observation
         colors = bool(.colors, Default.colors)
         let saved = defaults.dictionary(forKey: Key.limits.rawValue) as? [String: [Int]] ?? [:]
         limits = Default.limits.merging(Self.limits(from: saved)) { $1 }
+        alerts = Set((defaults.stringArray(forKey: Key.alerts.rawValue) ?? []).compactMap(Alert.init))
     }
 
     private static func plain(_ limits: [Module: Limits]) -> [String: [Int]] {
@@ -108,6 +113,10 @@ import Observation
         if module.accepts(new) { limits[module] = new }
     }
 
+    public func setAlert(_ isOn: Bool, _ alert: Alert) {
+        if isOn { alerts.insert(alert) } else { alerts.remove(alert) }
+    }
+
     public func reset() {
         itemStyle = Default.itemStyle
         modules = Default.modules
@@ -116,6 +125,7 @@ import Observation
         temperatureUnit = Default.temperatureUnit
         colors = Default.colors
         limits = Default.limits
+        alerts = []
         for key in Key.allCases { defaults.removeObject(forKey: key.rawValue) }
     }
 

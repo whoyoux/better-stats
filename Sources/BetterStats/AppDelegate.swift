@@ -7,15 +7,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let scheduler = Scheduler()
     private lazy var monitor = Monitor(scheduler: scheduler)
     private lazy var menuBar = MenuBar(monitor: monitor)
+    private let notifier = Notifier()
     /// Exists only while eco mode is on.
     private var energy: EnergyMonitor?
     private lazy var settings = SettingsWindow(
-        preferences: preferences, loginItem: loginItem, monitor: monitor, menuBar: menuBar
+        preferences: preferences, loginItem: loginItem, notifier: notifier, monitor: monitor, menuBar: menuBar
     )
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = Self.makeMainMenu()
         pauseDuringSleep()
+        monitor.onAlert = { [notifier] in notifier.send($0, $1) }
+        notifier.onClick = { [weak self] in self?.menuBar.openPanel(of: $0.module ?? .temperature) }
         preferences.onChange = { [weak self] in self?.applyPreferences() }
         applyPreferences()
         loginItem.setUpOnce()
@@ -53,6 +56,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         monitor.limits = preferences.colors ? preferences.limits : nil
         menuBar.style = preferences.itemStyle
         menuBar.show(preferences.modules)
+        monitor.alerts = preferences.alerts
+        if !preferences.alerts.isEmpty { notifier.start() }
     }
 
     private func applyRefreshInterval() {

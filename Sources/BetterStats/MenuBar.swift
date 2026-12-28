@@ -46,6 +46,12 @@ import Observation
         checkForSpaceSoon()
     }
 
+    /// Does nothing for a module that is not in the menu bar.
+    func openPanel(of module: Module) {
+        guard let item = items[module], !panel.isOpen(for: item) else { return }
+        panel.toggle(item)
+    }
+
     /// Later, because macOS needs a moment to place new items, and moves the others meanwhile.
     private func checkForSpaceSoon() {
         spaceCheck?.cancel()

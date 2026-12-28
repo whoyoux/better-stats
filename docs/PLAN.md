@@ -440,8 +440,24 @@ from stage 3 and stage 4 used the same amount.
   every 3 s while a panel was open. On mains power it was read every 3 s. macOS reports
   both changes, so nothing is polled. *Not checked:* unplugging a real charger.
 - [ ] **6.3 Notifications**, off by default; permission is requested only when the
-  first one is turned on in the Alerts tab. CPU above 90% for one minute, SSD
-  nearly full, high thermal state, low battery. Each has a 30-minute cooldown.
+  first one is turned on in the Alerts tab. CPU at 90% for one minute, SSD 95% full,
+  high thermal state, battery at 20%. These levels are fixed and do not depend on the
+  colours. Each has a 30-minute cooldown, and one problem is reported only once, so a
+  disk that stays full does not notify every half an hour. A click opens the panel of
+  the module, if it is in the menu bar.
+
+  **Owner:** the code is ready. In the installed app, turn on "CPU stays at 90% or
+  more for a minute" in Settings, Alerts, and allow notifications. Then load the CPU:
+  `for i in {1..8}; do yes >/dev/null & done; sleep 80; kill $(jobs -p)`. A
+  notification should come after about a minute, and a click on it should open the CPU
+  panel. The box stays empty until that is confirmed, because only the owner can give
+  the permission.
+
+  *Checked:* unit tests cover the minute, the cooldown, sleep, and a problem that
+  lasts. In a copy with low levels and a stand-in for sending, hidden modules were
+  read only for their alerts, each problem was reported once, and a click opened the
+  right panel. The switches work in the real window. *Not checked:* a real
+  notification.
 - [ ] **6.4 Cost check** with everything turned on.
   *Done when* the budgets are met and the results are written below.
 

@@ -147,6 +147,10 @@ private struct ItemPreview: NSViewRepresentable {
 struct AlertsSettings: View {
     @Bindable var preferences: Preferences
     let hasBattery: Bool
+    let areNotificationsDenied: () -> Bool
+    let askForPermission: () -> Void
+    /// Checks the permission again.
+    let refresh: () -> Void
 
     var body: some View {
         SettingsForm {
@@ -159,8 +163,29 @@ struct AlertsSettings: View {
             } footer: {
                 FooterText("RAM follows the memory pressure that macOS reports, because it is normal for RAM to be full.")
             }
+            Section {
+                ForEach(Alert.allCases.filter { $0 != .battery || hasBattery }, id: \.self) { alert in
+                    Toggle(alert.condition, isOn: Binding { preferences.alerts.contains(alert) } set: {
+                        preferences.setAlert($0, alert)
+                        if $0 { askForPermission() }
+                    })
+                }
+                if isBlocked {
+                    Button("Open Notifications in System Settings…", action: Notifier.openSystemSettings)
+                }
+            } header: {
+                Text("Notify me when")
+            } footer: {
+                FooterText(isBlocked
+                    ? "Notifications from Better Stats are turned off in System Settings."
+                    : "Once for each problem, and at most every 30 minutes.")
+            }
         }
+        // The user may come back from System Settings.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in refresh() }
     }
+
+    private var isBlocked: Bool { !preferences.alerts.isEmpty && areNotificationsDenied() }
 
     private func row(_ module: Module, _ limits: Limits) -> some View {
         HStack(spacing: 14) {

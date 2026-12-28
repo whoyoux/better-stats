@@ -61,7 +61,13 @@ enum Snapshots {
                 loginItem.refresh()
                 try draw(GeneralSettings(preferences: preferences, loginItem: loginItem), "settings-\(file)")
             }
-            try draw(AlertsSettings(preferences: preferences, hasBattery: true), "settings-alerts")
+            for isDenied in [false, true] {
+                preferences.setAlert(isDenied, .cpu)
+                try draw(AlertsSettings(
+                    preferences: preferences, hasBattery: true, areNotificationsDenied: { isDenied }, askForPermission: {}, refresh: {}
+                ), isDenied ? "settings-alerts-denied" : "settings-alerts")
+            }
+            preferences.reset()
             try draw(AboutSettings(reset: {}), "settings-about")
         }
     }

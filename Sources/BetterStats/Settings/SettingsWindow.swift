@@ -6,19 +6,22 @@ import SwiftUI
 final class SettingsWindow: NSObject, NSWindowDelegate {
     private let preferences: Preferences
     private let loginItem: LoginItem
+    private let notifier: Notifier
     private let monitor: Monitor
     private let menuBar: MenuBar
     private var window: NSWindow?
 
-    init(preferences: Preferences, loginItem: LoginItem, monitor: Monitor, menuBar: MenuBar) {
+    init(preferences: Preferences, loginItem: LoginItem, notifier: Notifier, monitor: Monitor, menuBar: MenuBar) {
         self.preferences = preferences
         self.loginItem = loginItem
+        self.notifier = notifier
         self.monitor = monitor
         self.menuBar = menuBar
     }
 
     func show() {
         loginItem.refresh()
+        notifier.refresh()
         let window = window ?? makeWindow()
         self.window = window
         // The app has no Dock icon, so without this the window could open behind the others.
@@ -42,7 +45,13 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
             crowdedOut: { [menuBar] in menuBar.crowdedOut },
             showsPreviews: { [monitor] in monitor.showsPreviews = $0 }
         ))
-        tabs.add("Alerts", symbol: "bell", AlertsSettings(preferences: preferences, hasBattery: hasBattery))
+        tabs.add("Alerts", symbol: "bell", AlertsSettings(
+            preferences: preferences,
+            hasBattery: hasBattery,
+            areNotificationsDenied: { [notifier] in notifier.isDenied },
+            askForPermission: { [notifier] in Task { await notifier.askForPermission() } },
+            refresh: notifier.refresh
+        ))
         tabs.add("About", symbol: "info.circle", AboutSettings(reset: preferences.reset))
 
         let window = NSWindow(contentViewController: tabs)

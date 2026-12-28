@@ -87,6 +87,17 @@ import Testing
         #expect(next.limits[.gpu] == Limits(warning: 80, critical: 95))
     }
 
+    @Test func alertsAreOffUntilChosen() {
+        let preferences = Preferences(defaults: defaults)
+        #expect(preferences.alerts.isEmpty)
+        preferences.setAlert(true, .ssd)
+        preferences.setAlert(true, .heat)
+        preferences.setAlert(false, .ssd)
+        #expect(Preferences(defaults: defaults).alerts == [.heat])
+        preferences.reset()
+        #expect(preferences.alerts.isEmpty)
+    }
+
     @Test func brokenLimitsBecomeTheDefaults() {
         defaults.set(["cpu": [95, 80], "ssd": [85], "fan": [1, 2], "gpu": [60, 70]], forKey: "limits")
         let limits = Preferences(defaults: defaults).limits
