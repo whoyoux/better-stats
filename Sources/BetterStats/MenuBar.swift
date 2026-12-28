@@ -32,6 +32,8 @@ final class MenuBar {
         switch module {
         case .cpu:
             sample(module, every: .seconds(3), with: CPUSampler.init) { .value(Format.percent($0?.total)) }
+        case .gpu:
+            sample(module, every: .seconds(3), with: GPUSampler.init) { .value(Format.percent($0?.utilization)) }
         case .ram:
             sample(module, every: .seconds(3), with: MemorySampler.init) { .value(Format.percent($0?.fraction)) }
         default:

@@ -216,8 +216,10 @@ the 3 s tick.
 
   *Checked:* app, wired and compressed match `vm_stat` to within 0.01 GB. Swap matches
   `sysctl vm.swapusage`.
-- [ ] **3.3 GPU**, 3 s. Device utilization. Compare with Activity Monitor's GPU
+- [x] **3.3 GPU**, 3 s. Device utilization. Compare with Activity Monitor's GPU
   History window.
+
+  *Checked:* 13-15% in normal use and 98-99% while a Metal program kept the GPU busy.
 - [ ] **3.4 SSD**, space every 60 s, read and write speed every 3 s only while the
   panel is open. Menu bar shows the used percentage. Compare with Disk Utility
   and Activity Monitor.
