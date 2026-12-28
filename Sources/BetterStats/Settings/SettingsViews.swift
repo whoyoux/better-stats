@@ -50,10 +50,10 @@ struct GeneralSettings: View {
                 FooterText("Eco mode refreshes every \(Preferences.ecoSeconds) seconds on battery and in Low Power Mode, to save energy.")
             }
             Section {
-                Picker("Temperature", selection: $preferences.temperatureUnit) {
-                    Text("Same as macOS").tag(TemperatureUnit.system)
-                    Text("Celsius").tag(TemperatureUnit.celsius)
-                    Text("Fahrenheit").tag(TemperatureUnit.fahrenheit)
+                Picker("Temperature unit", selection: $preferences.temperatureUnit) {
+                    Text("Same as macOS (\(TemperatureUnit.system.unit.symbol))").tag(TemperatureUnit.system)
+                    Text("Celsius (°C)").tag(TemperatureUnit.celsius)
+                    Text("Fahrenheit (°F)").tag(TemperatureUnit.fahrenheit)
                 }
             }
         }

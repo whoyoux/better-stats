@@ -49,7 +49,7 @@ public enum Module: String, CaseIterable, Sendable {
         switch self {
         case .cpu, .gpu, .ram, .ssd, .battery: .value("100%")
         case .network: .rates(down: "999 MB/s", up: "999 MB/s")
-        case .temperature: .value("100°")
+        case .temperature: .value("100°C")
         case .power: .value("100W")
         }
     }

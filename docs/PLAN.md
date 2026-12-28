@@ -23,8 +23,8 @@ Stage 3 does not depend on it, so carry on if that task is waiting.
 Default style, small label over the value:
 
 ```
- CPU   GPU   RAM   SSD    ↓ 1.2 MB/s   TEMP   PWR   BAT
- 23%   31%   64%   76%    ↑   84 KB/s   47°   9.6W  74%
+ CPU   GPU   RAM   SSD   ↓ 1.2 MB/s   TEMP   PWR   BAT
+ 23%   31%   64%   76%   ↑ 84 KB/s    47°C   9.6W  74%
 ```
 
 Alternative style: SF Symbol and value on one line. Network keeps two lines in

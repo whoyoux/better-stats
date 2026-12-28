@@ -76,7 +76,7 @@ import Testing
 
     @Test mutating func temperaturesAndTheirAbsence() {
         readings.temperature = TemperatureReading([(.cpu, 44), (.cpu, 50), (.gpu, 30)])
-        #expect(value("Hottest point", in: .temperature) == "50°")
+        #expect(value("Hottest point", in: .temperature) == "50°C")
         // The sensors exist, but the GPU is switched off.
         #expect(value("GPU", in: .temperature) == "Idle")
         #expect(value("Temperature", in: .gpu) == "Idle")

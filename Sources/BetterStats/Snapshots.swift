@@ -63,6 +63,7 @@ enum Snapshots {
             }
             for isDenied in [false, true] {
                 preferences.setAlert(isDenied, .cpu)
+                preferences.temperatureUnit = isDenied ? .fahrenheit : .celsius
                 try draw(AlertsSettings(
                     preferences: preferences, hasBattery: true, areNotificationsDenied: { isDenied }, askForPermission: {}, refresh: {}
                 ), isDenied ? "settings-alerts-denied" : "settings-alerts")

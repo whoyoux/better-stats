@@ -23,6 +23,7 @@ Do not reopen these without asking the owner.
 | Launch at login | On by default, can be turned off in Settings. |
 | Platform | Apple Silicon only, macOS 15 or later. |
 | Language | The app is in English only. |
+| Temperature | Always shown with its unit, °C or °F. The unit can be changed in Settings. |
 | Updates | No updater. Users download releases from GitHub. |
 | Releases | Built, signed and notarized by GitHub Actions in this public repo. |
 | Signing | A **new** Developer ID certificate and a **new** App Store Connect API key, used only by this repo. |
