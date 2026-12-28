@@ -60,7 +60,7 @@ jumps when a value changes.
   `BetterStats` (executable), `BetterStatsCore` (library, no UI imports) and
   `BetterStatsCoreTests` (Swift Testing). Add the MIT `LICENSE`.
   *Done when* `swift build` and `swift test` pass.
-- [ ] **1.2 App bundle.** `build.sh`, modelled on the one in `whoyoux/Snapped`:
+- [x] **1.2 App bundle.** `build.sh`, modelled on the one in `whoyoux/Snapped`:
   arm64 only, `LSUIElement`, `LSMinimumSystemVersion` 15.0, version from the
   `VERSION` variable or the latest tag, `SIGN_IDENTITY` or ad-hoc signing,
   `--install` copies to `/Applications` and launches. Look at an existing
