@@ -209,8 +209,9 @@ the 3 s tick.
   does with the order is described in AGENTS.md.
 
   **Space:** all eight need about 400 pt. On the owner's 13-inch MacBook Air, with
-  Stats still running, macOS hid the two leftmost items, CPU and GPU. Task 5.2
-  makes this visible to the user.
+  Stats still running, macOS hid the two leftmost items, CPU and GPU. The owner
+  therefore chose to show only CPU, GPU, RAM and SSD at the first launch. Task 5.2
+  makes hidden items visible to the user.
 - [x] **3.2 RAM**, 3 s. Used = app + wired + compressed. Compare with Activity
   Monitor.
 
@@ -267,39 +268,84 @@ the 3 s tick.
 
 ## Stage 4: Panels
 
-- [ ] **4.1 Snapshot mode.** A debug-only `--snapshot <folder>` flag that renders
-  every panel and Settings tab to PNG with fixed sample data, in light and dark.
-  This lets an agent look at the interface without screen recording permission.
+- [x] **4.1 Snapshot mode.** A debug-only `-snapshot <folder>` argument that renders
+  every panel to PNG with fixed sample data, in light and dark. This lets an agent
+  look at the interface without screen recording permission. Settings tabs are added
+  in 5.2.
   *Done when* the PNG files are correct. Look at them after every task below.
-- [ ] **4.2 Panel shell.** One panel controller for all modules: opens under the
+
+  *Checked:* `swift run BetterStats -snapshot build/snapshots` writes 16 correct
+  files. SSD and battery show a filled bar instead of a chart, because a line that
+  never moves in three minutes says nothing.
+- [x] **4.2 Panel shell.** One panel controller for all modules: opens under the
   clicked item, closes on an outside click or Escape, switches when another item
   is clicked, stays on screen at the edge, and releases its views on close.
-  Header, chart, detail rows, footer with Activity Monitor and Settings. A
-  secondary click on any item opens a small menu: Settings, Quit.
+  Header, chart, detail rows, footer with Activity Monitor. A secondary click on
+  any item opens a small menu with Quit. Task 5.2 adds Settings to both.
   *Done when* it works by hand on both menu bar edges and memory stays in budget
   after opening it 20 times.
-- [ ] **4.3 CPU, GPU, RAM and SSD content.**
+
+  *Checked* with real clicks: opening, switching to another item, closing with a
+  second click, with a click in another app and with Escape, and the menu. Memory
+  went from 13.3 MB to 20.7 MB after 40 openings. The screen edges are covered by
+  unit tests, because the items could not be moved there.
+- [x] **4.3 CPU, GPU, RAM and SSD content.**
   - CPU: user, system, load average, one small bar per core, grouped into
     performance and efficiency cores.
   - GPU: utilization, GPU memory in use, temperature.
   - RAM: app, wired, compressed, swap, and memory pressure as a word.
   - SSD: free of total, read speed, write speed, SSD temperature if available.
-- [ ] **4.4 Network, Temperature, Power and Battery content.**
+
+  *Checked* in the running app: memory, swap and disk space match `vm_stat`,
+  `sysctl` and `df`, load average matches `uptime`. The kernel names the kinds of
+  cores. If they cannot be matched to single cores on a new chip, all cores are
+  shown together. Only tried on an M1.
+- [x] **4.4 Network, Temperature, Power and Battery content.**
   - Network: speeds, interface name, local IP address, totals since launch. No
     public IP address, since that would need an outside service.
   - Temperature: CPU average and hottest, GPU, SSD, battery, thermal state.
   - Power: now, average and peak since launch, adapter power.
   - Battery: charge, time left, health, cycles, charging power.
-- [ ] **4.5 Top processes.** Top 5 in the CPU, GPU, RAM and SSD panels, refreshed
+
+  *Checked* in the running app: the address matches `ipconfig`, battery health and
+  cycles match `system_profiler`. The Mac was plugged in and full, so charging and
+  draining are covered by unit tests only. "Since launch" leaves out traffic while
+  the Mac slept.
+- [x] **4.5 Top processes.** Top 5 in the CPU, GPU, RAM and SSD panels, refreshed
   every 3 s only while that panel is open, with app icons. SSD can list only the
   user's own processes; say so in the panel.
   *Done when* the order matches Activity Monitor under load and no `ps` runs
   after the panel closes.
-- [ ] **4.6 Quit a process.** A button that appears on hover. Always confirm.
+
+  *Checked* against `top`, which shows the same figures as Activity Monitor: the
+  same order for CPU with three loads of 100, 75 and 50% of a core, and for RAM. A
+  Metal program showed 74% while the GPU was at 99%, and a program writing
+  49 MB/s was first in the SSD list. No child process runs after closing. As in
+  Activity Monitor, 100% is one core; the CPU panel says so, because its big number
+  is a share of all cores.
+- [x] **4.6 Quit a process.** A button that appears on hover. Always confirm.
   Offer Quit first and Force Quit second. Only for the user's own processes, and
   check that the process ID still belongs to the same process before signalling.
   *Done when* it quits a test app, refuses a system process, and a reused
   process ID is covered by a test.
+
+  *Checked* in the running app: a test app was asked to quit and could refuse, and
+  Force Quit ended it anyway. `WindowServer` offers no button. Neither do parts of
+  macOS that run as the user, such as `loginwindow`, which would log the user out.
+  The question replaces the list inside the panel, because a separate window would
+  close the panel.
+
+*Cost after stage 4* (28 Dec 2026, MacBook Air M1, macOS 27.2.1):
+
+| Situation | CPU, one core | Memory |
+| --- | --- | --- |
+| 4 modules, no panel opened yet | 0.07% | 13.3 MB |
+| 8 modules, no panel opened yet | 0.13% | 16.8 MB |
+| 4 modules, closed again after 40 openings | 0.10% | 23.5 MB |
+| CPU panel open | 0.33%, plus one `ps` every 3 s | |
+
+The CPU figures depend on how often values change. Run side by side, the builds
+from stage 3 and stage 4 used the same amount.
 
 ## Stage 5: Settings
 
@@ -307,6 +353,7 @@ the 3 s tick.
   place. Changes apply at once, without a restart.
 - [ ] **5.2 Settings window** in four tabs. It opens in front even though the app
   has no Dock icon.
+  - Add a gear to the panel's footer and Settings to the secondary-click menu.
   - **General**: launch at login, refresh every 2, 3, 5 or 10 s, eco mode,
     temperature unit.
   - **Modules**: a list of the eight modules with a switch and a live preview,
@@ -343,7 +390,9 @@ the 3 s tick.
   three options first.
 - [ ] **7.2 Polish.** VoiceOver labels for items and panels, light and dark menu
   bar, two displays, full-screen apps, a notched display if available, Reduce
-  Transparency, Increase Contrast, first launch with no preferences.
+  Transparency, Increase Contrast, first launch with no preferences. A panel
+  opened by VoiceOver instead of a click does not get the keyboard, so Escape does
+  not close it.
 - [ ] **7.3 Long run.** Leave the release build running for a day.
   *Done when* average CPU is in budget and memory has not grown.
 - [ ] **7.4 README.** Screenshots, install steps, requirements, privacy note (no

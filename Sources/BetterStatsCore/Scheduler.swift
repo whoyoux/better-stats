@@ -84,7 +84,7 @@ public actor Scheduler {
         jobs[id] = job
         guard pauseReasons.isEmpty else { return }
         deliver([job.sample(true)])
-        if timer == nil { startTimer() }
+        startTimer()
     }
 
     private func removeJob(_ id: String) {
@@ -107,8 +107,10 @@ public actor Scheduler {
         }
     }
 
-    /// The first tick comes after one second, so rates appear quickly at launch and after waking.
+    /// Starts from the first tick, which comes after one second. That way rates appear quickly at launch, after waking
+    /// and when a panel opens.
     private func startTimer() {
+        stopTimer()
         tick = 0
         guard usesTimer else { return }
         let timer = DispatchSource.makeTimerSource(queue: queue)

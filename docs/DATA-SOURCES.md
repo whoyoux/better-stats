@@ -10,7 +10,7 @@ swiftc -O scripts/probe-sources.swift -o /tmp/probe-sources && /tmp/probe-source
 
 | Reading | Source | Notes |
 | --- | --- | --- |
-| CPU | `host_processor_info(PROCESSOR_CPU_LOAD_INFO)` | Tick deltas per core. Free the returned array with `vm_deallocate`. Core groups: `hw.perflevel0` and `hw.perflevel1`. |
+| CPU | `host_processor_info(PROCESSOR_CPU_LOAD_INFO)` | Tick deltas per core. Free the returned array with `vm_deallocate`. Core groups: names and sizes from `hw.perflevel0` and `hw.perflevel1`, the kind of each core from `cluster-type` of the children of `IODeviceTree:/cpus`. |
 | RAM | `host_statistics64(HOST_VM_INFO64)` | App = internal - purgeable pages; plus wired; plus compressor. |
 | Memory pressure | `sysctl kern.memorystatus_vm_pressure_level` | 1 normal, 2 warning, 4 critical. |
 | Swap | `sysctl vm.swapusage` | |
@@ -55,13 +55,18 @@ turn the module off. This is fine outside the Mac App Store.
 
 - `libproc` can read only the user's own processes (456 of 751 here), so
   `WindowServer` and other system processes are missing.
-- `/bin/ps -Aceo pid,pcpu,rss,comm -r` sees everything because it is setuid root.
-  It takes about 50 ms, which is fine while a panel is open.
-- **CPU list:** `ps`.
+- `/bin/ps -Axo pid=,pcpu=` sees everything because it is setuid root. It takes
+  15 to 100 ms, which is fine while a panel is open. Its `%cpu` follows a busy loop
+  within a second.
+- Paths come from `proc_pidpath`, which works for all processes.
+- **CPU list:** `ps`. It does not list `kernel_task`.
 - **RAM list:** `ri_phys_footprint` from `proc_pid_rusage`, the figure Activity
-  Monitor shows, with `rss` from `ps` for processes that cannot be read.
+  Monitor shows. For processes that cannot be read, `/usr/bin/top -l 1 -stats
+  pid,mem` gives the same figure, but takes 0.33 s of CPU time, so it runs only
+  every 15 s. `rss` from `ps` is no substitute: 128 MB instead of 479 MB for
+  `WindowServer`.
 - **GPU list:** children of `IOAccelerator` have `IOUserClientCreator`
-  (`pid 407, WindowServer`) and `AppUsage` with `accumulatedGPUTime`. Use deltas.
+  (`pid 407, WindowServer`) and `AppUsage` with `accumulatedGPUTime` in nanoseconds. Use deltas.
   Names there are cut short, so look up the full name by process ID.
 - **SSD list:** `ri_diskio_bytesread` and `ri_diskio_byteswritten`, own processes
   only.

@@ -26,6 +26,26 @@ import Testing
         #expect(Format.watts(value) == text)
     }
 
+    @Test(arguments: [
+        (UInt64(0), "0 KB"), (870 << 20, "870 MB"), (1023 << 20, "1 GB"), (16 << 30, "16 GB"), (10_945_000_000, "10.2 GB"),
+    ])
+    func memory(bytes: UInt64, text: String) {
+        #expect(Format.memory(bytes) == text)
+    }
+
+    @Test(arguments: [
+        (UInt64(84_200), "84 KB"), (999_600, "1 MB"), (84_400_000, "84 MB"), (1_240_000_000, "1.2 GB"),
+        (118_300_000_000, "118 GB"), (2_000_000_000_000, "2 TB"),
+    ])
+    func storage(bytes: UInt64, text: String) {
+        #expect(Format.storage(bytes) == text)
+    }
+
+    @Test func duration() {
+        #expect(Format.duration(minutes: 5) == "0:05")
+        #expect(Format.duration(minutes: 412) == "6:52")
+    }
+
     @Test func missingValues() {
         for value in [nil, Double.nan, .infinity] {
             #expect(Format.percent(value) == "–")

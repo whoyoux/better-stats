@@ -31,6 +31,17 @@ import Testing
         #expect(try #require(next) == (100, 20))
     }
 
+    @Test func addsUpWhatWasCounted() {
+        var counter = RateCounter()
+        _ = counter.rates(source: "en0", 1000, 10, at: start)
+        _ = counter.rates(source: "en0", 1500, 30, at: start + .seconds(3))
+        // Traffic during a break is not counted, but the total stays.
+        counter.restart()
+        _ = counter.rates(source: "en0", 9000, 90, at: start + .seconds(60))
+        _ = counter.rates(source: "en0", 9100, 91, at: start + .seconds(63))
+        #expect(counter.total == (600, 21))
+    }
+
     @Test func needsTimeToPass() {
         var counter = RateCounter()
         _ = counter.rates(source: "en0", 1, 1, at: start)

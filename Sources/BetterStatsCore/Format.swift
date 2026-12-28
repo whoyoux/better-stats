@@ -10,6 +10,11 @@ public enum Format {
         return "\(Int((min(max(fraction, 0), 1) * 100).rounded()))%"
     }
 
+    /// Like `percent`, but with one decimal below 10%, and not limited to 100%.
+    static func share(_ fraction: Double) -> String {
+        "\(short(max(fraction, 0) * 100, tenths: true))%"
+    }
+
     /// Bytes per second in decimal units, at most three digits, for example "84 KB/s" or "1.2 MB/s".
     public static func rate(_ bytesPerSecond: Double?) -> String {
         guard let bytesPerSecond, bytesPerSecond.isFinite else { return missing }
@@ -31,9 +36,36 @@ public enum Format {
         return "\(Int(value.rounded()))°"
     }
 
-    public static func watts(_ watts: Double?) -> String {
+    /// - Parameter spaced: "9.6 W" as in text, instead of "9.6W" for the menu bar.
+    public static func watts(_ watts: Double?, spaced: Bool = false) -> String {
         guard let watts, watts.isFinite else { return missing }
-        return "\(short(max(watts, 0), tenths: true))W"
+        return "\(short(max(watts, 0), tenths: true))\(spaced ? " " : "")W"
+    }
+
+    /// Memory in units of 1024, which macOS also calls KB, MB and GB.
+    static func memory(_ bytes: UInt64?) -> String { size(bytes, unit: 1024) }
+
+    /// Files and disks in units of 1000.
+    static func storage(_ bytes: UInt64?) -> String { size(bytes, unit: 1000) }
+
+    /// For example "10.2 GB", "16 GB" or "830 MB".
+    private static func size(_ bytes: UInt64?, unit: Double) -> String {
+        guard let bytes else { return missing }
+        var value = Double(bytes) / unit
+        var name = "KB"
+        for larger in ["MB", "GB", "TB"] where value >= 999.5 {
+            value /= unit
+            name = larger
+        }
+        // Tenths matter only for large amounts, and "16.0" says no more than "16".
+        let tenths = (value * 10).rounded() / 10
+        let needsTenths = name != "KB" && name != "MB" && tenths < 100 && tenths != tenths.rounded()
+        return needsTenths ? String(format: "%.1f %@", tenths, name) : "\(Int(value.rounded())) \(name)"
+    }
+
+    /// Hours and minutes, for example "3:05".
+    static func duration(minutes: Int) -> String {
+        String(format: "%d:%02d", minutes / 60, minutes % 60)
     }
 
     /// One decimal below 10, none above. "1.0" stays "1.0" so that the width does not jump.

@@ -47,6 +47,6 @@ public struct DiskActivitySampler: Sampler {
     }
 
     public mutating func reset() {
-        counter = RateCounter()
+        counter.restart()
     }
 }

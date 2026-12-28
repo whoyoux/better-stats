@@ -2,18 +2,22 @@
 # Measures what the release build costs while it runs, and compares it with the budgets in AGENTS.md.
 # Run ./build.sh first. Takes about 40 seconds. Exits with an error when a budget is exceeded.
 #
-# Usage: scripts/measure.sh [--cpu <percent>] [--memory <MB>] [--seconds <n>] [-- <arguments for the app>]
+# Usage: scripts/measure.sh [--all] [--cpu <percent>] [--memory <MB>] [--seconds <n>] [-- <arguments for the app>]
 #
-# The default budgets are those for all 8 modules. For the 4 core modules:
-#   scripts/measure.sh --cpu 0.15 --memory 18 -- -modules '(cpu, gpu, ram, ssd)'
+# Measures the 4 core modules by default, and all 8 with --all. Each has its own budgets.
 #
 # CPU is the average share of one core. Memory is the physical footprint, the figure Activity Monitor shows.
 set -euo pipefail
 cd "${0:A:h}/.."
 
-CPU_BUDGET=0.25 MEMORY_BUDGET=22 SECONDS_MEASURED=30 SETTLE=6
+CPU_BUDGET=0.15 MEMORY_BUDGET=18 SECONDS_MEASURED=30 SETTLE=6
+MODULES='(cpu, gpu, ram, ssd)'
 while (( $# )); do
     case "$1" in
+        --all)
+            MODULES='(cpu, gpu, ram, ssd, network, temperature, power, battery)'
+            CPU_BUDGET=0.25 MEMORY_BUDGET=22
+            shift ;;
         --cpu) CPU_BUDGET=$2; shift 2 ;;
         --memory) MEMORY_BUDGET=$2; shift 2 ;;
         --seconds) SECONDS_MEASURED=$2; shift 2 ;;
@@ -25,7 +29,7 @@ done
 APP="build/Better Stats.app/Contents/MacOS/BetterStats"
 [[ -x "$APP" ]] || { echo "error: run ./build.sh first" >&2; exit 2; }
 
-"$APP" "$@" &
+"$APP" -modules "$MODULES" "$@" &
 PID=$!
 trap 'kill $PID 2>/dev/null || true' EXIT
 

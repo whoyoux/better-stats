@@ -3,7 +3,7 @@ import BetterStatsCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let scheduler = Scheduler()
-    private lazy var menuBar = MenuBar(scheduler: scheduler, style: itemStyle)
+    private lazy var menuBar = MenuBar(monitor: Monitor(scheduler: scheduler), style: itemStyle)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         pauseDuringSleep()
@@ -19,7 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var visibleModules: Set<Module> {
         let names = UserDefaults.standard.stringArray(forKey: "modules") ?? []
         let modules = Set(names.compactMap(Module.init))
-        return modules.isEmpty ? Set(Module.allCases) : modules
+        return modules.isEmpty ? Module.shownByDefault : modules
     }
 
     private func pauseDuringSleep() {
