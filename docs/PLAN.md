@@ -245,8 +245,11 @@ the 3 s tick.
   *Checked:* 6.3-6.5 W, while the battery controller reported 6.5 W (`SystemLoad` in
   `PowerTelemetryData` of `AppleSmartBattery`, updated about once a minute). 14 W
   under GPU load.
-- [ ] **3.8 Battery**, updated by system notifications instead of polling. Hidden
+- [x] **3.8 Battery**, updated by system notifications instead of polling. Hidden
   on Macs without a battery.
+
+  *Checked:* charge, charging state and time left match `pmset -g batt`. Hiding it on a
+  Mac without a battery could not be tried.
 - [ ] **3.9 Cost check.** Run `scripts/measure.sh` with 4 and with 8 modules.
   *Done when* both budgets are met. If not, reduce redraws before going on. Stage 1
   came in far below them, so lower the budgets to about twice what is measured

@@ -7,6 +7,7 @@ final class MenuBar {
     private let style: ItemStyle
     private let temperatureUnit = UnitTemperature.preferred
     private var items: [Module: StatusItemController] = [:]
+    private var batteryMonitor: BatteryMonitor?
 
     init(scheduler: Scheduler, style: ItemStyle) {
         self.scheduler = scheduler
@@ -18,6 +19,7 @@ final class MenuBar {
         for module in items.keys where !modules.contains(module) { hide(module) }
         // macOS usually puts each new item to the left of the earlier ones, so start from the right.
         for module in Module.allCases.reversed() where modules.contains(module) && items[module] == nil {
+            if module == .battery && BatteryMonitor.read() == nil { continue }
             items[module] = StatusItemController(module: module, style: style)
             startReading(module)
         }
@@ -25,6 +27,7 @@ final class MenuBar {
 
     private func hide(_ module: Module) {
         scheduler.remove(module.rawValue)
+        if module == .battery { batteryMonitor = nil }
         items[module]?.remove()
         items[module] = nil
     }
@@ -49,8 +52,10 @@ final class MenuBar {
             }
         case .power:
             sample(module, every: .seconds(6), with: PowerSampler.init) { .value(Format.watts($0?.system)) }
-        default:
-            break // Not connected yet, shows a dash.
+        case .battery:
+            batteryMonitor = BatteryMonitor { [weak self] in
+                self?.items[module]?.show(.value(Format.percent($0?.charge)), symbol: $0?.symbol)
+            }
         }
     }
 
