@@ -72,7 +72,7 @@ jumps when a value changes.
   `macos-26`, `permissions: contents: read`, actions pinned to commit SHAs, no
   secrets.
   *Done when* the run is green on GitHub.
-- [ ] **1.4 Sampling core and the CPU item.**
+- [x] **1.4 Sampling core and the CPU item.**
   - `Sampler` protocol, one per module, returning a `Sendable` value.
   - `History`: fixed-size ring buffer of 60 values.
   - `Scheduler`: one `DispatchSourceTimer` with 20% leeway and a 3 s base tick.
@@ -80,13 +80,18 @@ jumps when a value changes.
     off the main thread. Pauses on system sleep and display sleep, resumes on
     wake, and drops the first delta after a pause.
   - `CPUSampler`: usage from tick deltas, total and per core.
-  - `StatusItemController`: one `NSStatusItem` with `autosaveName`, both styles,
-    template drawing so it follows the menu bar colour, redraw only when the
-    displayed text changes.
+  - `StatusItemController` and `ItemView`: one `NSStatusItem` with
+    `autosaveName`, both styles, drawn with Core Animation layers that follow the
+    menu bar's appearance, redraw only when the displayed text changes.
 
   *Done when* unit tests cover the delta maths, counter wrap-around, the ring
   buffer and the scheduler intervals, and the value stays close to Activity
   Monitor both idle and under load.
+
+  *Checked:* over the same 5 s, the sampler and `top` read 22.2% and 22.1% idle,
+  72.1% and 71.2% with four busy loops. Both styles were seen updating in the
+  menu bar. The pause during sleep is covered by unit tests only: it has not been
+  watched on a Mac that really went to sleep.
 - [ ] **1.5 Cost check.** `scripts/measure.sh`: launches the release build,
   waits for it to settle, samples CPU time for 30 s and prints average CPU and
   `footprint` against the budgets in AGENTS.md. Finishes in under a minute.
