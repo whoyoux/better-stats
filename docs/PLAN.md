@@ -311,11 +311,18 @@ the 3 s tick.
   cycles match `system_profiler`. The Mac was plugged in and full, so charging and
   draining are covered by unit tests only. "Since launch" leaves out traffic while
   the Mac slept.
-- [ ] **4.5 Top processes.** Top 5 in the CPU, GPU, RAM and SSD panels, refreshed
+- [x] **4.5 Top processes.** Top 5 in the CPU, GPU, RAM and SSD panels, refreshed
   every 3 s only while that panel is open, with app icons. SSD can list only the
   user's own processes; say so in the panel.
   *Done when* the order matches Activity Monitor under load and no `ps` runs
   after the panel closes.
+
+  *Checked* against `top`, which shows the same figures as Activity Monitor: the
+  same order for CPU with three loads of 100, 75 and 50% of a core, and for RAM. A
+  Metal program showed 74% while the GPU was at 99%, and a program writing
+  49 MB/s was first in the SSD list. No child process runs after closing. As in
+  Activity Monitor, 100% is one core; the CPU panel says so, because its big number
+  is a share of all cores.
 - [ ] **4.6 Quit a process.** A button that appears on hover. Always confirm.
   Offer Quit first and Force Quit second. Only for the user's own processes, and
   check that the process ID still belongs to the same process before signalling.

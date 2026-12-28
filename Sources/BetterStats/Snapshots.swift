@@ -11,10 +11,29 @@ enum Snapshots {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             for module in Module.allCases {
-                let model = PanelModel(content: Readings.sample.panel(for: module))
+                let model = PanelModel(content: Readings.sample.panel(for: module), processMetric: module.processMetric)
+                model.processes = module.processMetric.map(sampleProcesses)
                 let view = PanelView(model: model, openActivityMonitor: {})
                 try png(of: view, appearance: appearance).write(to: folder.appending(path: "\(module.rawValue)-\(name).png"))
             }
+        }
+    }
+
+    private static func sampleProcesses(for metric: ProcessMetric) -> [ProcessRow] {
+        let values = switch metric {
+        case .cpu: ["112%", "41%", "9.6%", "4.0%", "1.2%"]
+        case .gpu: ["21%", "8.4%", "0.6%"]
+        case .memory: ["2.4 GB", "1.1 GB", "870 MB", "412 MB", "96 MB"]
+        case .disk: ["1.1 MB/s", "84 KB/s"]
+        }
+        let paths = [
+            "/System/Applications/Mail.app/Contents/MacOS/Mail", "/System/Library/PrivateFrameworks/SkyLight.framework/WindowServer",
+            "/System/Applications/Music.app/Contents/MacOS/Music",
+            "/Applications/A Browser.app/Contents/Helpers/A Browser Helper With A Long Name (Renderer)", "/usr/libexec/logd",
+        ]
+        var rows = ProcessRows()
+        return zip(values, paths).enumerated().map { index, process in
+            rows.row(for: ProcessUse(id: pid_t(900_000 + index), path: process.1, value: process.0))
         }
     }
 

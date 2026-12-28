@@ -10,6 +10,11 @@ public enum Format {
         return "\(Int((min(max(fraction, 0), 1) * 100).rounded()))%"
     }
 
+    /// Like `percent`, but with one decimal below 10%, and not limited to 100%.
+    static func share(_ fraction: Double) -> String {
+        "\(short(max(fraction, 0) * 100, tenths: true))%"
+    }
+
     /// Bytes per second in decimal units, at most three digits, for example "84 KB/s" or "1.2 MB/s".
     public static func rate(_ bytesPerSecond: Double?) -> String {
         guard let bytesPerSecond, bytesPerSecond.isFinite else { return missing }

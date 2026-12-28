@@ -8,6 +8,7 @@ final class PanelController {
     private let monitor: Monitor
     private var window: PanelWindow?
     private var model: PanelModel?
+    private var processRows = ProcessRows()
     private weak var item: StatusItemController?
     private var outsideClicks: Any?
     /// When a click on the panel's own item closed it. The same click also reaches the item, which must not open the panel
@@ -31,6 +32,7 @@ final class PanelController {
         guard let window else { return }
         self.window = nil
         model = nil
+        processRows = ProcessRows()
         monitor.openPanel = nil
         item = nil
         if let outsideClicks { NSEvent.removeMonitor(outsideClicks) }
@@ -45,10 +47,12 @@ final class PanelController {
         guard let model, let module = item?.module else { return }
         let content = monitor.readings.panel(for: module)
         if model.content != content { model.content = content }
+        let processes = monitor.readings.processes.map { $0.map { processRows.row(for: $0) } }
+        if model.processes != processes { model.processes = processes }
     }
 
     private func open(_ item: StatusItemController) {
-        let model = PanelModel(content: monitor.readings.panel(for: item.module))
+        let model = PanelModel(content: monitor.readings.panel(for: item.module), processMetric: item.module.processMetric)
         let view = PanelView(model: model, openActivityMonitor: { [weak self] in self?.openActivityMonitor() })
         let window = PanelWindow(title: item.module.title, view: view) { [weak self] in self?.place(size: $0) }
         window.onClose = { [weak self] in self?.closeAfterClick() }

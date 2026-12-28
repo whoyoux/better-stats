@@ -15,12 +15,14 @@ final class Monitor {
             guard openPanel != oldValue else { return }
             update()
             scheduler.remove(Self.detailsID)
+            scheduler.remove(Self.processesID)
             readings.clearDetails()
             if let openPanel { startDetails(of: openPanel) }
         }
     }
 
     private static let detailsID = "details"
+    private static let processesID = "processes"
     private let scheduler: Scheduler
     private var running: Set<Module> = []
     private var batteryMonitor: BatteryMonitor?
@@ -52,6 +54,9 @@ final class Monitor {
 
     /// Reads what only the panel of this module shows.
     private func startDetails(of module: Module) {
+        if let metric = module.processMetric {
+            read(module, id: Self.processesID, every: .seconds(3), with: { ProcessSampler(metric) }, into: \.processes)
+        }
         let id = Self.detailsID
         switch module {
         case .cpu: read(module, id: id, every: .seconds(3), with: CPUDetailsSampler.init, into: \.cpuDetails)

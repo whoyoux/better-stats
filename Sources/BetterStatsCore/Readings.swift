@@ -37,6 +37,7 @@ public struct Readings: Sendable {
     public var diskActivity: DiskActivity?
     public var networkDetails: NetworkDetails?
     public var batteryDetails: BatteryDetails?
+    public var processes: [ProcessUse]?
 
     private var cpuHistory = History()
     private var gpuHistory = History()
@@ -69,7 +70,7 @@ public struct Readings: Sendable {
 
     /// Forgets what is only read while a panel is open.
     public mutating func clearDetails() {
-        (cpuDetails, diskActivity, networkDetails, batteryDetails) = (nil, nil, nil, nil)
+        (cpuDetails, diskActivity, networkDetails, batteryDetails, processes) = (nil, nil, nil, nil, nil)
     }
 
     // MARK: - Menu bar

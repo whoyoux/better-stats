@@ -4,9 +4,13 @@ import SwiftUI
 /// What the open panel shows. Changing it updates the panel.
 @Observable final class PanelModel {
     var content: PanelContent
+    /// Nil until the first list is ready.
+    var processes: [ProcessRow]?
+    let processMetric: ProcessMetric?
 
-    init(content: PanelContent) {
+    init(content: PanelContent, processMetric: ProcessMetric?) {
         self.content = content
+        self.processMetric = processMetric
     }
 }
 
@@ -25,6 +29,7 @@ struct PanelView: View {
                 CoresView(groups: model.content.cores, width: Self.width - 2 * Self.padding)
             }
             if !model.content.rows.isEmpty { rows }
+            if let metric = model.processMetric { ProcessListView(metric: metric, processes: model.processes) }
             footer
         }
         .padding(Self.padding)
