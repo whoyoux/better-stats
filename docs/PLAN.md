@@ -448,8 +448,8 @@ from stage 3 and stage 4 used the same amount.
 
   **Owner:** the code is ready. In the installed app, turn on "CPU stays at 90% or
   more for a minute" in Settings, Alerts, and allow notifications. Then load the CPU:
-  `for i in {1..8}; do yes >/dev/null & done; sleep 80; killall yes`. A
-  notification should come after about a minute, and a click on it should open the CPU
+  `for i in {1..8}; do yes >/dev/null & done; sleep 100; killall yes`. A
+  notification should come after 60 to 80 seconds, and a click on it should open the CPU
   panel. The box stays empty until that is confirmed, because only the owner can give
   the permission.
 
@@ -458,6 +458,14 @@ from stage 3 and stage 4 used the same amount.
   read only for their alerts, each problem was reported once, and a click opened the
   right panel. The switches work in the real window. *Not checked:* a real
   notification.
+
+  *First try by the owner* (28 Dec 2026): no notification, for two reasons. macOS had
+  stored "no" as the answer to its question. And on battery the CPU is read every 10 s,
+  while the minute was counted from the first high reading, so 80 seconds of load were
+  too short. The minute now starts at the reading before that one, and an alert that
+  the user could not see no longer uses up its 30 minutes.
+  With both fixed and the permission given, macOS showed the banner 66 seconds after
+  the load started, on battery. *Still open:* a click on a real notification.
 - [x] **6.4 Cost check** with everything turned on.
   *Done when* the budgets are met and the results are written below.
 

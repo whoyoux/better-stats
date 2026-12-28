@@ -9,6 +9,8 @@ import UserNotifications
     private(set) var isDenied = false
     /// Called when the user clicks a notification.
     @ObservationIgnored var onClick: (Alert) -> Void = { _ in }
+    /// Called when an alert could not be shown, because the user does not allow notifications.
+    @ObservationIgnored var onRefusal: (Alert) -> Void = { _ in }
     @ObservationIgnored private var center: UNUserNotificationCenter?
 
     func start() {
@@ -39,7 +41,7 @@ import UserNotifications
     func send(_ alert: Alert, _ message: AlertMessage) {
         Task {
             // The first problem may come before the user has answered.
-            guard await askForPermission() else { return }
+            guard await askForPermission() else { return onRefusal(alert) }
             let content = UNMutableNotificationContent()
             content.title = message.title
             content.body = message.body

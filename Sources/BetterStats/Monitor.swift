@@ -156,6 +156,9 @@ import Observation
         if let message = watcher.check(alert, readings) { onAlert(alert, message) }
     }
 
+    /// The user did not see this alert, so it may come again as soon as notifications are allowed.
+    func forget(_ alert: Alert) { watcher.forget(alert) }
+
     /// macOS says when the thermal state changes, so there is nothing to read.
     private func watchHeat() {
         if !alerts.contains(.heat) {

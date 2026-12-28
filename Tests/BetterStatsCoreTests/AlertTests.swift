@@ -34,7 +34,26 @@ import Testing
         var watcher = AlertWatcher()
         #expect(run(&watcher, from: 0, to: 57, percent: 95) == [])
         #expect(run(&watcher, from: 60, to: 60, percent: 89) == [])
-        #expect(run(&watcher, from: 63, to: 150, percent: 90) == [123])
+        #expect(run(&watcher, from: 63, to: 150, percent: 90) == [120])
+    }
+
+    /// In eco mode a reading comes only every 10 seconds, and not to the millisecond.
+    @Test mutating func theMinuteStartsBeforeTheFirstHighReading() {
+        var watcher = AlertWatcher()
+        setCPU(75)
+        #expect(watcher.check(.cpu, readings, thermalState: .nominal, now: start) == nil)
+        setCPU(95)
+        let reports = (1...12).filter {
+            watcher.check(.cpu, readings, thermalState: .nominal, now: start + .milliseconds($0 * 9_990)) != nil
+        }
+        #expect(reports == [6])
+    }
+
+    @Test mutating func anAlertThatWasRefusedComesAgain() {
+        var watcher = AlertWatcher()
+        #expect(run(&watcher, from: 0, to: 60, percent: 95) == [60])
+        watcher.forget(.cpu)
+        #expect(run(&watcher, from: 63, to: 150, percent: 95) == [120])
     }
 
     @Test mutating func aNewProblemWaitsForTheCooldown() {

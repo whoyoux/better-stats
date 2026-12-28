@@ -24,8 +24,8 @@ public enum Alert: String, CaseIterable, Sendable {
         }
     }
 
-    /// How long the condition has to last.
-    var duration: Duration { self == .cpu ? .seconds(60) : .zero }
+    /// How long the condition has to last. A second less than a minute, because readings may come slightly early.
+    var duration: Duration { self == .cpu ? .seconds(59) : .zero }
 
     private static let busyCPU = 90
     private static let fullSSD = 95
@@ -61,7 +61,6 @@ public struct AlertWatcher: Sendable {
     private struct State {
         /// When the current problem started.
         var start: ContinuousClock.Instant
-        var lastSeen: ContinuousClock.Instant
         var isReported = false
     }
 
@@ -70,6 +69,7 @@ public struct AlertWatcher: Sendable {
     private static let longestGap = Duration.seconds(30)
 
     private var problems: [Alert: State] = [:]
+    private var lastChecks: [Alert: ContinuousClock.Instant] = [:]
     private var lastReports: [Alert: ContinuousClock.Instant] = [:]
 
     public init() {}
@@ -79,13 +79,15 @@ public struct AlertWatcher: Sendable {
         _ alert: Alert, _ readings: Readings, thermalState: ProcessInfo.ThermalState = ProcessInfo.processInfo.thermalState,
         now: ContinuousClock.Instant = .now
     ) -> AlertMessage? {
+        let previousCheck = lastChecks[alert].flatMap { now - $0 <= Self.longestGap ? $0 : nil }
+        lastChecks[alert] = now
         guard let message = alert.message(for: readings, thermalState: thermalState) else {
             problems[alert] = nil
             return nil
         }
-        var problem = problems[alert] ?? State(start: now, lastSeen: now)
-        if now - problem.lastSeen > Self.longestGap { problem.start = now }
-        problem.lastSeen = now
+        // A reading is an average since the one before it, so the problem has lasted since then.
+        var problem = problems[alert] ?? State(start: previousCheck ?? now)
+        if previousCheck == nil { problem.start = now }
         defer { problems[alert] = problem }
 
         let isCool = lastReports[alert].map { now - $0 >= Self.cooldown } ?? true
@@ -95,7 +97,7 @@ public struct AlertWatcher: Sendable {
         return message
     }
 
-    /// Starts again for an alert that is turned off and on.
+    /// Starts again for an alert that is turned off and on, or that the user could not see.
     public mutating func forget(_ alert: Alert) {
         problems[alert] = nil
         lastReports[alert] = nil

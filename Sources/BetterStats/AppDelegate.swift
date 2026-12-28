@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = Self.makeMainMenu()
         pauseDuringSleep()
         monitor.onAlert = { [notifier] in notifier.send($0, $1) }
+        notifier.onRefusal = { [monitor] in monitor.forget($0) }
         notifier.onClick = { [weak self] in self?.menuBar.openPanel(of: $0.module ?? .temperature) }
         preferences.onChange = { [weak self] in self?.applyPreferences() }
         applyPreferences()
