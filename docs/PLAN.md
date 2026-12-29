@@ -490,11 +490,13 @@ the build from stage 5 used the same. Run side by side on a quiet Mac, stage 6 n
 - [x] **7.1 App icon.** Simple and readable at small sizes. Show the owner two or
   three options first.
 
-  The owner chose the chart over level meters and a gauge. The drawing is
-  `assets/icon.svg`, and `scripts/make-icon.swift` turns it into the `.icns` file.
+  The owner chose the chart over level meters and a gauge. Since 1.0.1 it is graphite and
+  orange, like the owner's other apps. Both files in `assets` come from
+  [Better IconKit](https://github.com/whoyoux/better-iconkit): in that repository run
+  `better-iconkit export examples/graphite/icons/better-stats.svg --out out --for mac`.
 
   *Checked:* how macOS itself draws the icon from 16 to 256 points. The first version
-  got a grey tile at 16 and 32, which the script now avoids.
+  got a grey tile at 16 and 32, so the `.icns` file starts at 128.
 - [x] **7.2 Polish.** VoiceOver labels for items and panels, light and dark menu
   bar, two displays, full-screen apps, a notched display if available, Reduce
   Transparency, Increase Contrast, first launch with no preferences. A panel
